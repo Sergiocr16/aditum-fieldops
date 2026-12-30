@@ -3,7 +3,7 @@
    Valores tomados de DESIGN.md / aditum-standard.css de aditum-jh,
    con los tokens de marca de FieldOps (marca blanca).
    ============================================================ */
-.an-app{
+.an-app,.pub-page{
   --ad-ink:var(--navy-900);
   --ad-line:#eef0f3;
   --ad-sand:color-mix(in srgb,var(--gold) 40%,#fff);
@@ -334,3 +334,26 @@ button.ad-kpi:hover{background:var(--ad-row-hover);}
   .ad-cal .cal-ev .ad-dot{width:6px;height:6px;}
 }
 @media (max-width:1180px){ .ad-sticky{position:static;} }
+
+/* ---------- Reporte público (/r/:token, /p/:token) ----------
+   Mismas piezas que el panel, sin menú. Todo el texto en tinta: sin grises. */
+.pub-page{--text-2:var(--text);--text-3:var(--text);min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);}
+.pub-wrap{max-width:1000px;margin:0 auto;padding:18px 24px 48px;}
+.pub-top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;margin-bottom:16px;}
+.pub-top .an-brand{display:flex;}
+.pub-page .ad-hero{margin:0;}
+.pub-page .ad-sec-body:empty{display:none;}
+.pub-hero-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.pub-visit{border-top:1px solid #f0f0f0;}
+.pub-visit > button{padding-inline:20px!important;}
+.pub-visit-body{display:flex;flex-direction:column;gap:12px;padding:12px 20px 20px 79px;}
+.pub-sign{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+.pub-sign img{height:96px;max-width:100%;padding:8px;border:1px solid var(--ad-line);border-radius:12px;background:#fff;object-fit:contain;}
+.pub-foot{margin:28px 0 0;font-size:12.5px;text-align:center;}
+@media (max-width:767px){
+  .pub-wrap{padding:12px 14px 36px;}
+  .pub-page .ad-sec-actions{width:auto;}
+  .pub-hero-pills{flex-basis:100%;}
+  .pub-visit > button{padding-inline:16px!important;}
+  .pub-visit-body{padding:12px 16px 16px;}
+}

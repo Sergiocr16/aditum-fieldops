@@ -1135,6 +1135,7 @@
     "alreadyDone": "This order is already closed"
   },
   "publicReport": {
+    "summary": "Service details",
     "title": "Service report",
     "sub": "{{type}} maintenance — read only",
     "client": "Client",
