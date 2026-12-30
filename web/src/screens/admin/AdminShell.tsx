@@ -1,28 +1,76 @@
-/* © 2026 Aditum — Aditum FieldOps — Admin shell (sidebar + topbar) */
-import { useState, useEffect } from 'react';
+/* © 2026 Aditum — Aditum FieldOps — Admin shell (menú de Aditum App + header) */
+import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrandLogo, Icon, Avatar, confirmDialog } from '../../components/ui';
-import { MODULES, visibleModules } from '../../lib/modules';
+import { BrandLogo, Icon, confirmDialog } from '../../components/ui';
+import AdminNav, { NavSvg } from '../../components/AdminNav';
+import { buildNav, navItemOf } from '../../lib/adminNav';
 import { useAuth } from '../../lib/auth';
 import { useTenant } from '../../lib/tenant';
 import { readCachedBranding } from '../../lib/branding';
 import type { AppCtx } from '../../lib/ctx';
 
+/** Sección y opción del menú de la pantalla actual: las usa `PageHeader`. */
+const ScreenCtx = createContext<{ section: string; label: string; icon: string } | null>(null);
+
+/** Encabezado de pantalla (molde `page-hero` de Aditum App): insignia, sección y título.
+    Con `back`, la sección se reemplaza por la ruta de vuelta a la lista. */
 export function PageHeader({ title, sub, action, back }: any) {
+  const { t } = useTranslation();
+  const screen = useContext(ScreenCtx);
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 20, flexWrap: 'wrap' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-        {back && (
-          <button className="icon-btn" onClick={back} style={{ width: 38, height: 38 }}>
-            <Icon name="arrowLeft" size={18} />
-          </button>
+    <header className={'ad-hero' + (back ? '' : ' ad-hero--top')}>
+      {screen && <span className="ad-hero-badge" aria-hidden="true"><NavSvg d={screen.icon} size={21} /></span>}
+      <div className="ad-hero-text">
+        {back ? (
+          <button type="button" className="ad-hero-eyebrow" onClick={back}><Icon name="arrowLeft" size={13} stroke={2.2} />{screen?.label || t('common.back')}</button>
+        ) : (
+          screen && <span className="ad-hero-eyebrow">{screen.section}</span>
         )}
-        <div>
-          <h1 style={{ margin: 0, fontSize: 23, fontWeight: 700, letterSpacing: '-.01em' }}>{title}</h1>
-          {sub && <p style={{ margin: '3px 0 0', fontSize: 13.5, color: 'var(--text-2)' }}>{sub}</p>}
-        </div>
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
       </div>
-      {action && <div className="page-head-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{action}</div>}
+      {action && <div className="page-head-actions">{action}</div>}
+    </header>
+  );
+}
+
+/** Avatar del header con su menú: quién soy + cerrar sesión. */
+function UserMenu({ ctx }: { ctx: AppCtx }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const confirmLogout = async () => {
+    setOpen(false);
+    const ok = await confirmDialog({ title: t('common.logout'), message: t('common.logoutConfirm'), tone: 'danger', confirmLabel: t('common.logout'), confirmIcon: 'logout' });
+    if (ok) ctx.logout();
+  };
+  return (
+    <div className="an-user" ref={ref}>
+      <button type="button" className="an-avatar" title={t('nav.account')} aria-label={t('nav.account')} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {ctx.admin.initials}
+      </button>
+      {open && (
+        <div className="an-user-pop">
+          <div className="an-user-id">
+            <b>{ctx.admin.name}</b>
+            <span>{ctx.admin.email}</span>
+            <span>{t('roles.' + (user?.role || 'admin'))}</span>
+          </div>
+          <button type="button" className="an-opt" onClick={confirmLogout}>
+            <NavSvg className="an-ic" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" size={18} />
+            <span className="an-lb">{t('common.logout')}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -31,16 +79,16 @@ export default function AdminShell({ ctx, route, children }: { ctx: AppCtx; rout
   const { t } = useTranslation();
   const { user } = useAuth();
   const { tenant } = useTenant();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const confirmLogout = async () => {
-    const ok = await confirmDialog({ title: t('common.logout'), message: t('common.logoutConfirm'), tone: 'danger', confirmLabel: t('common.logout'), confirmIcon: 'logout' });
-    if (ok) ctx.logout();
-  };
-  // Sidebar = módulos que usa la empresa (features) ∩ rol ∩ (admin) su lista `modules`.
-  const nav = visibleModules(user?.roles, user?.modules, tenant?.features).map((m) => ({ key: m.key, label: t(m.labelKey), icon: m.icon, route: m.route }));
-  const activeKey = MODULES.find((m) => m.routes.includes(route))?.key || '';
-  const titles: any = { dashboard: t('nav.dashboard'), technicians: t('nav.technicians'), inventory: t('inventory.title'), wiki: t('wiki.title'), wikiForm: t('wiki.title'), tenantSettings: t('tenantSettings.title'), contracts: t('contracts.title'), contractForm: t('contracts.title'), contractDetail: t('contracts.title'), equipment: t('equipment.title'), serviceOrders: t('nav.orders'), soDetail: t('nav.orders'), templateEditor: t('templates.navTitle'), billing: t('billing.title'), invoiceNew: t('invoice.newTitle'), invoiceDetail: t('invoice.detailTitle'), fiscalHub: t('gti.nav'), clients: t('clients.title'), gtiSettings: t('gti.title'), chargeTypes: t('chargeTypes.title'), notifySettings: t('notifySettings.title'), calendar: t('calendar.title'), hoursReport: t('hoursReport.title') };
-  const admin = ctx.admin;
+  // Menú = módulos que usa la empresa (features) ∩ rol ∩ (admin) su lista `modules`.
+  const sections = useMemo(() => buildNav(t, user?.roles, user?.modules, tenant?.features), [t, user?.roles, user?.modules, tenant?.features]);
+  const titles: any = { dashboard: t('nav.dashboard'), technicians: t('nav.technicians'), inventory: t('inventory.title'), wiki: t('wiki.title'), wikiForm: t('wiki.title'), tenantSettings: t('tenantSettings.title'), contracts: t('contracts.title'), contractForm: t('contracts.title'), contractDetail: t('contracts.title'), equipment: t('equipment.title'), equipmentTypes: t('equipment.typesTitle'), serviceOrders: t('nav.orders'), soDetail: t('nav.orders'), templateEditor: t('templates.navTitle'), billing: t('billing.title'), invoiceNew: t('invoice.newTitle'), invoiceDetail: t('invoice.detailTitle'), fiscalHub: t('gti.nav'), clients: t('clients.title'), gtiSettings: t('gti.title'), chargeTypes: t('chargeTypes.title'), notifySettings: t('notifySettings.title'), calendar: t('calendar.title'), hoursReport: t('hoursReport.title') };
+  const logoUrl = tenant ? tenant.branding?.logoUrl : readCachedBranding()?.logoUrl;
+
+  const screen = useMemo(() => {
+    const id = navItemOf(route);
+    for (const s of sections) for (const i of s.items) if (i.route === id) return { section: s.title, label: i.label, icon: i.icon };
+    return null;
+  }, [sections, route]);
 
   // El título de la pestaña refleja la pantalla actual.
   useEffect(() => {
@@ -48,57 +96,19 @@ export default function AdminShell({ ctx, route, children }: { ctx: AppCtx; rout
   }, [route, titles]);
 
   return (
-    <div className="admin-shell">
-      {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
-      <aside className={'sidebar' + (menuOpen ? ' open' : '')}>
-        <div className="sidebar-logo">
-          <BrandLogo logoUrl={tenant ? tenant.branding?.logoUrl : readCachedBranding()?.logoUrl} variant="dark" height={30} withLockup={false} dark />
-        </div>
-        <nav className="sidebar-nav">
-          {nav.map((n) => (
-            <button
-              key={n.key}
-              className={'nav-item' + (activeKey === n.key ? ' active' : '')}
-              onClick={() => {
-                ctx.go(n.route);
-                setMenuOpen(false);
-              }}
-            >
-              <span className="nav-ic">
-                <Icon name={n.icon} size={19} />
-              </span>
-              {n.label}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 9, marginBottom: 10 }}>
-            <Avatar initials={admin.initials} size={36} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{admin.name}</div>
-              <div style={{ fontSize: 11.5, color: 'rgba(238,243,247,.5)' }}>{admin.role}</div>
-            </div>
-            <button onClick={confirmLogout} title={t('common.logout')} aria-label={t('common.logout')} style={{ border: 'none', background: 'rgba(255,255,255,.08)', color: 'rgba(238,243,247,.8)', width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
-              <Icon name="logout" size={16} />
-            </button>
+    <AdminNav sections={sections} active={navItemOf(route)} onNavigate={(r) => ctx.go(r)}>
+      <div className="an-main">
+        <header className="an-topbar">
+          <div className={'an-brand' + (logoUrl ? ' an-brand--tenant' : '')}>
+            <BrandLogo logoUrl={logoUrl} height={28} />
           </div>
-          <div style={{ textAlign: 'center', fontSize: 10.5, color: 'rgba(238,243,247,.4)' }}>
-            © {new Date().getFullYear()} Aditum
-          </div>
-        </div>
-      </aside>
-
-      <div className="admin-main">
-        <header className="topbar">
-          <button className="icon-btn menu-toggle" onClick={() => setMenuOpen((o) => !o)} aria-label={t('nav.menu')}>
-            <Icon name="menu" size={18} />
-          </button>
-          <span style={{ fontWeight: 700, fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titles[route] || 'Aditum Service'}</span>
+          <span className="an-top-title">{titles[route] || 'Aditum Service'}</span>
+          <div className="an-top-actions"><UserMenu ctx={ctx} /></div>
         </header>
         <div className="content">
-          <div className="content-inner">{children}</div>
+          <div className="content-inner"><ScreenCtx.Provider value={screen}>{children}</ScreenCtx.Provider></div>
         </div>
       </div>
-    </div>
+    </AdminNav>
   );
 }

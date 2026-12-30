@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { onSnapshot, setDoc } from 'firebase/firestore';
 import { useTenant } from '../../lib/tenant';
 import { Button, Field, Input, Toggle, toast } from '../../components/ui';
+import { Section } from '../../components/std';
 import { PageHeader } from './AdminShell';
 import { now } from '../../lib/time';
 import type { AppCtx } from '../../lib/ctx';
@@ -58,11 +59,11 @@ export default function NotifySettings(_props: { ctx: AppCtx }) {
   };
 
   return (
-    <div className="fade-in" >
-      <PageHeader title={t('notifySettings.title')} sub={t('notifySettings.sub')} />
+    <div className="fade-in">
+      <PageHeader title={t('notifySettings.title')} />
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div className="section-label" style={{ marginBottom: 14 }}>{t('notifySettings.secScheduling')}</div>
+      <div className="ad-stack">
+      <Section title={t('notifySettings.secScheduling')}>
         <div className="form-grid">
           <Field label={t('notifySettings.fHorizon')} hint={t('notifySettings.fHorizonHint')}>
             <Input type="number" min={7} max={365} value={f.horizonDays} onChange={num('horizonDays', 7, 365)} />
@@ -71,16 +72,15 @@ export default function NotifySettings(_props: { ctx: AppCtx }) {
             <Input type="number" min={0} max={30} value={f.defaultNoticeDaysBefore} onChange={num('defaultNoticeDaysBefore', 0, 30)} />
           </Field>
           <Field label={t('notifySettings.fReminder')} hint={t('notifySettings.fReminderHint')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42 }}>
-              <Toggle on={!!f.reminderEnabled} onClick={() => set('reminderEnabled', !f.reminderEnabled)} />
-              <span style={{ fontSize: 13.5, color: 'var(--text-2)' }}>{f.reminderEnabled ? t('common.yes') : t('common.no')}</span>
+            <div className="ad-inline" style={{ minHeight: 42 }}>
+              <Toggle label={t('notifySettings.fReminder')} on={!!f.reminderEnabled} onClick={() => set('reminderEnabled', !f.reminderEnabled)} />
+              <span>{f.reminderEnabled ? t('common.yes') : t('common.no')}</span>
             </div>
           </Field>
         </div>
-      </div>
+      </Section>
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div className="section-label" style={{ marginBottom: 14 }}>{t('notifySettings.secSlots')}</div>
+      <Section title={t('notifySettings.secSlots')}>
         <div className="form-grid">
           <Field label={t('notifySettings.fSlot')} hint={t('notifySettings.fSlotHint')}>
             <Input type="number" min={15} max={240} step={15} value={f.slotDurationMin} onChange={num('slotDurationMin', 15, 240)} />
@@ -92,10 +92,11 @@ export default function NotifySettings(_props: { ctx: AppCtx }) {
             <Input type="number" min={1} max={90} value={f.tokenTtlDays} onChange={num('tokenTtlDays', 1, 90)} />
           </Field>
         </div>
-      </div>
+      </Section>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button onClick={save} disabled={saving}>{saving ? '…' : t('common.save')}</Button>
+      <div className="ad-foot ad-foot--page">
+        <Button variant="primary" onClick={save} disabled={saving}>{saving ? '…' : t('common.save')}</Button>
+      </div>
       </div>
     </div>
   );

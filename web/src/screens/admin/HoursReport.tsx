@@ -4,15 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { getDocs } from 'firebase/firestore';
 import { useTenant } from '../../lib/tenant';
 import { PageHeader } from './AdminShell';
-import { Field, Input, Select, EmptyState, Icon } from '../../components/ui';
-import { ChartCard, CategoryBars, ChartEmpty } from '../../components/charts';
+import { Input, Select, EmptyState } from '../../components/ui';
+import { ListSkeleton, MainCell, Section, Segmented, rowOpen } from '../../components/std';
 import { today, minutesBetween, fmtDuration } from '../../lib/time';
-import { formatDate } from '../../lib/time';
+import { addDays, fmtDay } from '../../lib/dates';
 import type { AppCtx } from '../../lib/ctx';
-
-const addDays = (d: string, n: number) => { const [y, m, dd] = d.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1, dd + n)); return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`; };
-const GOLD = '#DEB66E';
-const NAVY = '#002A42';
 
 interface Session { orderId: string; num: string; techId: string; techName: string; date: string; start: string; end: string; min: number; }
 
@@ -73,90 +69,94 @@ export default function HoursReport({ ctx }: { ctx: AppCtx }) {
     return [...map.values()].map((g) => ({ ...g, children: [...g.children.entries()].map(([k, m]) => ({ k, m })).sort((a, b) => b.m - a.m) })).sort((a, b) => b.min - a.min);
   }, [sessions, groupBy]);
 
-  const chartData = groups.slice(0, 12).map((g) => ({ label: g.label, value: Math.round((g.min / 60) * 10) / 10, color: groupBy === 'tech' ? NAVY : GOLD }));
+  const maxMin = Math.max(1, ...groups.map((g) => g.min));
 
   return (
     <div className="fade-in">
-      <PageHeader title={t('hoursReport.title')} sub={t('hoursReport.sub')} />
+      <PageHeader title={t('hoursReport.title')} />
 
-      <div className="card filter-bar" style={{ marginBottom: 16, padding: '12px 16px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Input type="date" value={from} onChange={(e: any) => setFrom(e.target.value)} style={{ width: 150 }} />
-        <span style={{ color: 'var(--text-3)' }}>→</span>
-        <Input type="date" value={to} onChange={(e: any) => setTo(e.target.value)} style={{ width: 150 }} />
-        <div style={{ width: 200 }}>
-          <Select value={fTech} onChange={(e: any) => setFTech(e.target.value)}>
-            <option value="">{t('hoursReport.allTechs')}</option>
-            {ctx.db.technicians.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </Select>
-        </div>
-        <div className="seg" role="tablist" style={{ marginLeft: 'auto' }}>
-          <button className={groupBy === 'tech' ? 'on' : ''} onClick={() => setGroupBy('tech')}>{t('hoursReport.byTech')}</button>
-          <button className={groupBy === 'order' ? 'on' : ''} onClick={() => setGroupBy('order')}>{t('hoursReport.byOrder')}</button>
-        </div>
-        <div style={{ fontSize: 14, fontWeight: 700 }}>{t('hoursReport.total')}: {fmtDuration(totalMin)}</div>
-      </div>
-
-      {!loading && sessions.length === 0 ? (
-        <EmptyState icon="clock" title={t('hoursReport.empty')} sub={t('hoursReport.emptySub')} />
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* gráfico */}
-          <ChartCard title={groupBy === 'tech' ? t('hoursReport.byTech') : t('hoursReport.byOrder')} sub={t('hoursReport.chartSub')} height={Math.max(180, chartData.length * 38 + 30)}>
-            {chartData.length ? <CategoryBars data={chartData} horizontal suffix=" h" /> : <ChartEmpty label={t('hoursReport.empty')} />}
-          </ChartCard>
-
-          {/* tarjetas por grupo, con drill-down a la orden */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {groups.map((g) => (
-              <div className="card card-pad" key={g.key}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <button
-                    onClick={() => groupBy === 'order' && ctx.go('soDetail', { id: g.key })}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15, border: 'none', background: 'transparent', cursor: groupBy === 'order' ? 'pointer' : 'default', color: groupBy === 'order' ? 'var(--navy-700)' : 'var(--text)' }}>
-                    <Icon name={groupBy === 'tech' ? 'users' : 'clipboard'} size={16} style={{ color: 'var(--text-3)' }} />
-                    <span className={groupBy === 'order' ? 'mono' : ''}>{g.label}</span>
-                  </button>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--gold-600)' }}>{fmtDuration(g.min)}</div>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {g.children.map((c) => (
-                    <span key={c.k} className="badge" style={{ fontSize: 11.5 }}>{c.k} · {fmtDuration(c.m)}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
+      <div className="ad-stack">
+        <Section
+          flush
+          title={<>{t('hoursReport.listTitle')}{!loading && sessions.length > 0 && <span className="ad-count">{fmtDuration(totalMin)}</span>}</>}
+          sub={t('hoursReport.sub')}
+        >
+          <div className="ad-toolbar">
+            <Segmented
+              label={t('hoursReport.groupBy')}
+              value={groupBy}
+              onChange={setGroupBy}
+              options={[{ key: 'tech', label: t('hoursReport.byTech') }, { key: 'order', label: t('hoursReport.byOrder') }]}
+            />
+            <div className="ad-pick">
+              <Select aria-label={t('hoursReport.colTech')} value={fTech} onChange={(e: any) => setFTech(e.target.value)}>
+                <option value="">{t('hoursReport.allTechs')}</option>
+                {ctx.db.technicians.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </Select>
+            </div>
+            <div className="ad-range">
+              <Input type="date" aria-label={t('serviceOrders.from')} value={from} onChange={(e: any) => setFrom(e.target.value)} />
+              <span aria-hidden="true">–</span>
+              <Input type="date" aria-label={t('serviceOrders.to')} value={to} onChange={(e: any) => setTo(e.target.value)} />
+            </div>
           </div>
 
-          {/* tabla de sesiones (cada tiempo → su orden) */}
-          <div className="card" style={{ overflow: 'hidden' }}>
-            <div className="section-label" style={{ padding: '14px 16px 6px' }}>{t('hoursReport.sessions')}</div>
-            <div style={{ overflowX: 'auto' }}>
-              <table className="data-table">
+          {loading ? (
+            <ListSkeleton />
+          ) : sessions.length === 0 ? (
+            <EmptyState icon="clock" title={t('hoursReport.empty')} sub={t('hoursReport.emptySub')} />
+          ) : (
+            <div className="ad-sec-body">
+              <ul className="ad-hours">
+                {groups.map((g) => (
+                  <li key={g.key}>
+                    <span className="ad-bars-top">
+                      {groupBy === 'order'
+                        ? <button type="button" className="ad-link" onClick={() => ctx.go('soDetail', { id: g.key })}>{g.label}</button>
+                        : <span className="ad-name">{g.label}</span>}
+                      <b>{fmtDuration(g.min)}</b>
+                    </span>
+                    <span className="ad-bars-track"><span style={{ width: `${(g.min / maxMin) * 100}%`, background: 'var(--navy-800)' }} /></span>
+                    <div className="ad-pills">
+                      {g.children.map((c) => <span key={c.k} className="badge sm ad-pill">{c.k} · {fmtDuration(c.m)}</span>)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Section>
+
+        {/* Cada tramo lleva a su orden */}
+        {!loading && sessions.length > 0 && (
+          <Section flush title={t('hoursReport.sessions')} count={sessions.length}>
+            <div className="ad-list">
+              <table className="ad-table">
                 <thead>
                   <tr>
-                    <th>{t('hoursReport.colDate')}</th>
                     <th>{t('hoursReport.colOrder')}</th>
-                    <th className="hide-sm">{t('hoursReport.colTech')}</th>
+                    <th>{t('hoursReport.colDate')}</th>
+                    <th>{t('hoursReport.colTech')}</th>
                     <th>{t('hoursReport.colSpan')}</th>
-                    <th>{t('hoursReport.colDuration')}</th>
+                    <th className="ad-right">{t('hoursReport.colDuration')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {sessions.map((s, i) => (
-                    <tr key={i} style={{ cursor: 'pointer' }} onClick={() => ctx.go('soDetail', { id: s.orderId })}>
-                      <td className="mono" style={{ fontSize: 12.5 }}>{formatDate(s.date)}</td>
-                      <td className="mono" style={{ fontWeight: 700, color: 'var(--navy-700)' }}>{s.num}</td>
-                      <td className="hide-sm" style={{ fontSize: 13 }}>{s.techName}</td>
-                      <td className="mono" style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{s.start.slice(11)} → {s.end.slice(11)}</td>
-                      <td style={{ fontWeight: 600 }}>{fmtDuration(s.min)}</td>
+                    <tr key={i} {...rowOpen(() => ctx.go('soDetail', { id: s.orderId }))}>
+                      <MainCell icon="clock" name={<span className="ad-nowrap">{s.num}</span>} />
+                      <td className="ad-nowrap" data-label={t('hoursReport.colDate')}>{fmtDay(s.date)}</td>
+                      <td data-label={t('hoursReport.colTech')}>{s.techName}</td>
+                      <td className="ad-nowrap" data-label={t('hoursReport.colSpan')}>{s.start.slice(11)} → {s.end.slice(11)}</td>
+                      <td className="ad-nowrap ad-right" data-label={t('hoursReport.colDuration')}><span className="ad-name">{fmtDuration(s.min)}</span></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-      )}
+          </Section>
+        )}
+      </div>
     </div>
   );
 }

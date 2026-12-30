@@ -8,6 +8,7 @@ import { httpsCallable } from 'firebase/functions';
 import { storage, functions } from '../../lib/firebase';
 import { useTenant } from '../../lib/tenant';
 import { Icon, Button, Field, Input, toast } from '../../components/ui';
+import { RowAct, Section } from '../../components/std';
 import { brandVars, isValidHex, ADITUM_PRIMARY, ADITUM_ACCENT } from '../../lib/branding';
 
 export default function BrandingSettings() {
@@ -66,30 +67,27 @@ export default function BrandingSettings() {
   const ColorRow = ({ label, value, set }: { label: string; value: string; set: (v: string) => void }) => (
     <Field label={label} error={isValidHex(value) ? undefined : t('branding.hexInvalid')}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <input type="color" value={isValidHex(value) ? value : '#000000'} onChange={(e) => set(e.target.value)} style={{ width: 44, height: 38, padding: 2, border: '1px solid var(--border)', borderRadius: 8, background: '#fff', cursor: 'pointer' }} />
+        <input type="color" aria-label={label} value={isValidHex(value) ? value : '#000000'} onChange={(e) => set(e.target.value)} style={{ width: 44, height: 38, padding: 2, border: '1px solid var(--border)', borderRadius: 8, background: '#fff', cursor: 'pointer' }} />
         <Input value={value} onChange={(e: any) => set(e.target.value)} placeholder="#0A3D62" style={{ maxWidth: 140 }} />
       </div>
     </Field>
   );
 
   return (
-    <div className="card card-pad" style={{ marginBottom: 16 }}>
-      <div className="section-label" style={{ marginBottom: 6 }}>{t('branding.title')}</div>
-      <p style={{ fontSize: 13, color: 'var(--text-2)', margin: '0 0 16px', lineHeight: 1.5 }}>{t('branding.intro')}</p>
+    <Section title={t('branding.title')}>
+      <p className="ad-intro">{t('branding.intro')}</p>
 
       <div className="form-grid">
         <ColorRow label={t('branding.primary')} value={primary} set={setPrimary} />
         <ColorRow label={t('branding.accent')} value={accent} set={setAccent} />
-        <div style={{ gridColumn: '1 / -1' }}>
+        <div className="ad-form-wide">
           <Field label={t('branding.logo')} hint={t('branding.logoHint')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Button variant="ghost" icon="upload" onClick={() => fileRef.current?.click()} disabled={uploading}>
+            <div className="ad-inline">
+              <Button className="btn btn-ghost ad-soft" icon="upload" onClick={() => fileRef.current?.click()} disabled={uploading}>
                 {uploading ? '…' : t('branding.logoUpload')}
               </Button>
               {logoUrl && (
-                <button onClick={() => setLogoUrl('')} className="icon-btn" title={t('common.delete')} style={{ width: 34, height: 34 }}>
-                  <Icon name="trash" size={15} />
-                </button>
+                <RowAct danger icon="trash" label={t('common.delete')} onClick={() => setLogoUrl('')} />
               )}
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style={{ display: 'none' }} onChange={onLogo} />
             </div>
@@ -98,7 +96,7 @@ export default function BrandingSettings() {
       </div>
 
       {/* Vista previa: logo a tamaño fijo sobre el primario + escala derivada */}
-      <div style={{ marginTop: 8, borderRadius: 14, overflow: 'hidden', border: '1px solid var(--border)' }}>
+      <div style={{ marginTop: 16, borderRadius: 14, overflow: 'hidden', border: '1px solid var(--border)' }}>
         <div style={{ background: vars['--navy-800'], padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64 }}>
           {logoUrl ? (
             <img src={logoUrl} alt="" style={{ height: 30, width: 'auto', maxWidth: 180, objectFit: 'contain', display: 'block' }} />
@@ -116,9 +114,9 @@ export default function BrandingSettings() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
-        <Button onClick={save} disabled={saving || !okColors}>{saving ? '…' : t('common.save')}</Button>
+      <div className="ad-foot">
+        <Button variant="primary" onClick={save} disabled={saving || !okColors}>{saving ? '…' : t('common.save')}</Button>
       </div>
-    </div>
+    </Section>
   );
 }

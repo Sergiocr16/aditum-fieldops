@@ -7,6 +7,8 @@ import { functions } from '../../lib/firebase';
 import { BrandLogo, Icon, SOStatusBadge, MediaGallery, LangSwitcher, EquipmentConditionBadge } from '../../components/ui';
 import { brandVars } from '../../lib/branding';
 import DynamicChecklist from '../../components/DynamicChecklist';
+import { Fact, Facts, Section } from '../../components/std';
+import { fmtDay } from '../../lib/dates';
 import { VisitBar } from '../../components/visits';
 import { fmtDuration } from '../../lib/time';
 import { PublicError } from './PublicView';
@@ -19,28 +21,24 @@ function PublicVisits({ visits, evidence }: { visits: any[]; evidence: any[] }) 
   const toggle = (vid: string) => setOver((p) => ({ ...p, [vid]: !isOpen(vid) }));
   const totalMin = visits.reduce((a, v) => a + (v.minutes || 0), 0);
   return (
-    <div className="card" style={{ overflow: 'hidden', marginBottom: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 16px 4px' }}>
-        <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: 0 }}>{t('ticketDetail.visitsTitle', { count: visits.length })}</h2>
-        {totalMin > 0 && <span style={{ fontSize: 13, fontWeight: 700 }}>{t('serviceOrders.totalHours')}: {fmtDuration(totalMin)}</span>}
-      </div>
+    <Section flush title={t('public.visitsLabel')} count={visits.length}
+      actions={totalMin > 0 && <span className="badge ad-pill">{t('serviceOrders.totalHours')}: {fmtDuration(totalMin)}</span>}>
       {visits.map((v: any, idx: number) => {
         const photos = evidence.filter((e) => e.visitId === v.id).map((e: any, i: number) => ({ id: 'v' + idx + '-' + i, file: e.file, type: e.type, desc: e.desc || '', date: e.date || '', name: e.name }));
         const open = isOpen(v.id);
         return (
-          <div key={v.id}>
-            <VisitBar index={idx} dateStr={v.date} meta={v.minutes ? fmtDuration(v.minutes) : v.techName} preview={v.note} count={photos.length} open={open} onToggle={() => toggle(v.id)} />
-            {open && (
-              <div className="fade-in" style={{ padding: '0 16px 16px 73px' }}>
-                {v.minutes ? <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 700 }}>{fmtDuration(v.minutes)}</p> : null}
-                {v.note ? <p style={{ margin: '0 0 10px', fontSize: 14, lineHeight: 1.55 }}>{v.note}</p> : null}
+          <div key={v.id} className="pub-visit">
+            <VisitBar index={idx} dateStr={v.date} meta={[v.minutes ? fmtDuration(v.minutes) : '', v.techName].filter(Boolean).join(' · ')} preview={v.note} count={photos.length} open={open} onToggle={() => toggle(v.id)} />
+            {open && (v.note || photos.length > 0) && (
+              <div className="fade-in pub-visit-body">
+                {v.note && <p className="ad-text">{v.note}</p>}
                 {photos.length > 0 && <MediaGallery items={photos} />}
               </div>
             )}
           </div>
         );
       })}
-    </div>
+    </Section>
   );
 }
 
@@ -88,169 +86,139 @@ export default function PublicServiceReport() {
   const looseEvidence = (report.evidence || []).filter((e: any) => !e.visitId);
   const evidence = looseEvidence.map((e: any, i: number) => ({ id: 'e' + i, file: e.file, type: e.type, desc: e.desc || '', date: e.date || '', name: e.name }));
 
-  const Field = ({ label, value }: { label: string; value?: string | null }) => (
-    <div>
-      <div style={{ fontSize: 12, color: 'var(--text-3)', fontWeight: 600, marginBottom: 3 }}>{label}</div>
-      <div style={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.5 }}>{value || '—'}</div>
-    </div>
-  );
+  const checklist = report.checklist || [];
+  const single = equipments.length === 1 ? equipments[0].equipmentSnapshot || eq : eq;
+  const heading = isDemand
+    ? report.title || t('publicReport.title')
+    : equipments.length > 1 ? t('serviceOrders.nEquipment', { count: equipments.length }) : single.typeName || t('publicReport.title');
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', ...brandVars(branding?.primaryColor, branding?.accentColor) } as React.CSSProperties}>
-      <div style={{ background: 'var(--navy-900)', color: '#fff' }}>
-        <div style={{ maxWidth: 880, margin: '0 auto', padding: '18px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <BrandLogo logoUrl={branding?.logoUrl} variant="dark" height={32} withLockup lockupColor="#fff" dark />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <LangSwitcher dark />
-            <span className="mono" style={{ fontSize: 13, color: 'rgba(255,255,255,.7)', background: 'rgba(255,255,255,.1)', padding: '5px 11px', borderRadius: 7 }}>{report.num}</span>
-            <SOStatusBadge status={report.status} />
+    <div className="pub-page" style={brandVars(branding?.primaryColor, branding?.accentColor) as React.CSSProperties}>
+      <div className="pub-wrap">
+        <header className="pub-top">
+          <div className={'an-brand' + (branding?.logoUrl ? ' an-brand--tenant' : '')}>
+            <BrandLogo logoUrl={branding?.logoUrl} height={28} />
           </div>
-        </div>
-      </div>
+          <LangSwitcher />
+        </header>
 
-      <div style={{ maxWidth: 880, margin: '0 auto', padding: '28px 24px 60px' }}>
-        <h1 style={{ margin: '0 0 4px', fontSize: 24, fontWeight: 700 }}>{t('publicReport.title')}</h1>
-        <p style={{ margin: '0 0 24px', fontSize: 14, color: 'var(--text-2)' }}>
-          {isDemand ? (report.title || t('publicReport.title')) : t('publicReport.sub', { type: t('serviceOrders.type_' + report.type) })}
-        </p>
-
-        <div className="card card-pad" style={{ marginBottom: 20 }}>
-          <div className="public-summary">
-            <Field label={t('publicReport.client')} value={report.clientName} />
-            {isDemand ? (
-              <Field label={t('serviceOrders.fSite')} value={report.site || report.address} />
-            ) : equipments.length > 1 ? (
-              <Field label={t('publicReport.equipment')} value={t('serviceOrders.nEquipment', { count: equipments.length })} />
-            ) : (
-              <>
-                <Field label={t('publicReport.equipment')} value={[eq.typeName, eq.brand, eq.model].filter(Boolean).join(' ')} />
-                <Field label={t('publicReport.serial')} value={eq.serial} />
-                <Field label={t('publicReport.location')} value={eq.location} />
-              </>
-            )}
-            <Field label={t('publicReport.tech')} value={report.techName} />
-            <Field label={t('publicReport.date')} value={report.finishedAt || report.scheduledDate} />
-          </div>
-          {isDemand && report.description && (
-            <p style={{ margin: '14px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--text-2)' }}>{report.description}</p>
-          )}
-          {isDemand && (report.instructions || report.expected) && (
-            <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {report.instructions && <Field label={t('public.instructions')} value={report.instructions} />}
-              {report.expected && <Field label={t('public.expected')} value={report.expected} />}
+        <main className="ad-stack">
+          <div className="ad-hero">
+            <span className="ad-hero-badge" aria-hidden="true"><Icon name={isDemand ? 'wrench' : 'cpu'} size={20} /></span>
+            <div className="ad-hero-text">
+              {heading !== t('publicReport.title') && <span className="ad-hero-eyebrow">{t('publicReport.title')}</span>}
+              <h1>{heading}</h1>
+              {!isDemand && <p>{t('publicReport.sub', { type: t('serviceOrders.type_' + report.type) })}</p>}
             </div>
-          )}
-        </div>
-
-        {/* Demanda: lo que hizo el técnico (igual que el link público viejo de las OT) */}
-        {isDemand && (report.techNote || report.techObs) && (
-          <div className="card card-pad" style={{ marginBottom: 20 }}>
-            <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 10px' }}>
-              {t('public.workDone')}
-            </h2>
-            {report.techNote && <p style={{ margin: '0 0 10px', fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{report.techNote}</p>}
-            {report.techObs && <Field label={t('public.techObs')} value={report.techObs} />}
-            {report.readyAt && <div className="mono" style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 8 }}>{t('public.markedReady')}: {report.readyAt}</div>}
+            <div className="pub-hero-pills">
+              <span className="badge ad-pill">{report.num}</span>
+              <SOStatusBadge status={report.status} />
+            </div>
           </div>
-        )}
 
-        {/* Demanda: checklist ad-hoc */}
-        {isDemand && (report.checklist || []).length > 0 && (
-          <div className="card card-pad" style={{ marginBottom: 20 }}>
-            <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 12px' }}>
-              {t('publicReport.checklist')}
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {report.checklist.map((it: any, i: number) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
-                  <Icon name={it.done ? 'checkCircle' : 'circle'} size={16} style={{ color: it.done ? 'var(--st-apro-fg)' : 'var(--text-3)' }} />
-                  <span style={{ textDecoration: it.done ? 'line-through' : 'none', color: it.done ? 'var(--text-3)' : 'inherit' }}>{it.label}</span>
+          <Section flush title={t('publicReport.summary')}>
+            <Facts>
+              <Fact label={t('publicReport.client')} value={report.clientName} />
+              {isDemand ? (
+                <Fact label={t('serviceOrders.fSite')} value={report.site || report.address} />
+              ) : equipments.length > 1 ? (
+                <Fact label={t('publicReport.equipment')} value={t('serviceOrders.nEquipment', { count: equipments.length })} />
+              ) : (
+                <>
+                  <Fact label={t('publicReport.equipment')} value={[eq.typeName, eq.brand, eq.model].filter(Boolean).join(' ')} />
+                  <Fact label={t('publicReport.serial')} value={eq.serial} />
+                  <Fact label={t('publicReport.location')} value={eq.location} />
+                </>
+              )}
+              <Fact label={t('publicReport.tech')} value={report.techName} />
+              <Fact label={t('publicReport.date')} value={fmtDay(report.finishedAt || report.scheduledDate)} />
+            </Facts>
+          </Section>
+
+          {isDemand && (report.description || report.instructions || report.expected) && (
+            <Section flush title={t('public.requested')}>
+              <Facts>
+                {report.description && <Fact wide label={t('public.description')} value={report.description} />}
+                {report.instructions && <Fact wide label={t('public.instructions')} value={report.instructions} />}
+                {report.expected && <Fact wide label={t('public.expected')} value={report.expected} />}
+              </Facts>
+            </Section>
+          )}
+
+          {/* Demanda: lo que hizo el técnico (igual que el link público viejo de las OT) */}
+          {isDemand && (report.techNote || report.techObs) && (
+            <Section flush title={t('public.workDone')} sub={report.readyAt ? `${t('public.markedReady')}: ${fmtDay(report.readyAt)}` : undefined}>
+              <Facts>
+                {report.techNote && <Fact wide label={t('public.techDesc')} value={report.techNote} />}
+                {report.techObs && <Fact wide label={t('public.techObs')} value={report.techObs} />}
+              </Facts>
+            </Section>
+          )}
+
+          {/* Demanda: checklist ad-hoc */}
+          {isDemand && checklist.length > 0 && (
+            <Section title={<>{t('publicReport.checklist')}<span className="ad-count">{checklist.filter((it: any) => it.done).length}/{checklist.length}</span></>}>
+              <ul className="ad-lines">
+                {checklist.map((it: any, i: number) => (
+                  <li key={i}>
+                    <Icon name={it.done ? 'checkCircle' : 'circle'} size={18} className={it.done ? 'done' : ''} />
+                    <span>{it.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          {/* Periódico/correctivo: una sección de checklist por equipo */}
+          {!isDemand && equipments.map((e: any, i: number) => {
+            const snap = e.equipmentSnapshot || {};
+            return (e.checklist || []).length > 0 && (
+              <Section key={i} title={snap.typeName || t('publicReport.equipment')}
+                sub={[[snap.brand, snap.model].filter(Boolean).join(' '), snap.serial ? `S/N ${snap.serial}` : '', snap.location].filter(Boolean).join(' · ')}
+                actions={e.condition && <EquipmentConditionBadge condition={e.condition} size="sm" />}>
+                <DynamicChecklist items={e.checklist} mode="readonly" />
+              </Section>
+            );
+          })}
+
+          {isDemand && visits.length > 0 && <PublicVisits visits={visits} evidence={report.evidence || []} />}
+
+          {evidence.length > 0 && (
+            <Section title={t(isDemand && visits.length > 0 ? 'public.otherEvidence' : 'serviceOrders.evidence')} count={evidence.length}><MediaGallery items={evidence} /></Section>
+          )}
+
+          {photos.length > 0 && (
+            <Section title={t('publicReport.photos')} count={photos.length}><MediaGallery items={photos} /></Section>
+          )}
+
+          {report.observations && (
+            <Section title={t('publicReport.observations')}><p className="ad-text">{report.observations}</p></Section>
+          )}
+
+          {isDemand && report.approval && (
+            <Section title={t('public.approval')} sub={[fmtDay(report.approval.at), report.approval.by].filter(Boolean).join(' · ')}
+              actions={<span className="badge ad-pill ad-pill--ok"><Icon name="checkCircle" size={13} />{t('public.approvedTitle')}</span>}>
+              {report.approval.comment && <p className="ad-text">{report.approval.comment}</p>}
+            </Section>
+          )}
+
+          {report.signature && (
+            <Section title={t('publicReport.signature')}
+              actions={<span className="badge ad-pill ad-pill--ok"><Icon name="checkCircle" size={13} />{t('publicReport.accepted')}</span>}>
+              <div className="pub-sign">
+                <img src={report.signature.url} alt={t('publicReport.signature')} />
+                <div>
+                  <span className="ad-name">{report.signature.name}</span>
+                  <span className="ad-meta">{report.signature.idNumber}</span>
+                  <span className="ad-meta">{fmtDay(report.signature.at)}</span>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Periódico/correctivo: una sección de checklist por equipo */}
-        {!isDemand && equipments.map((e: any, i: number) => (
-          (e.checklist || []).length > 0 && (
-            <div className="card card-pad" style={{ marginBottom: 20 }} key={i}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, margin: '0 0 4px' }}>
-                <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: 0 }}>
-                  {e.equipmentSnapshot?.typeName || t('publicReport.equipment')}
-                </h2>
-                <EquipmentConditionBadge condition={e.condition} size="sm" />
               </div>
-              <div className="mono" style={{ fontSize: 12, color: 'var(--text-3)', margin: '0 0 12px' }}>
-                {[e.equipmentSnapshot?.brand, e.equipmentSnapshot?.model].filter(Boolean).join(' ')}{e.equipmentSnapshot?.serial ? ` · S/N ${e.equipmentSnapshot.serial}` : ''}{e.equipmentSnapshot?.location ? ` · ${e.equipmentSnapshot.location}` : ''}
-              </div>
-              <DynamicChecklist items={e.checklist} mode="readonly" />
-            </div>
-          )
-        ))}
+            </Section>
+          )}
+        </main>
 
-        {isDemand && visits.length > 0 && <PublicVisits visits={visits} evidence={report.evidence || []} />}
-
-        {evidence.length > 0 && (
-          <div className="card card-pad" style={{ marginBottom: 20 }}>
-            <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 12px' }}>
-              {t('serviceOrders.evidence')}
-            </h2>
-            <MediaGallery items={evidence} />
-          </div>
-        )}
-
-        {photos.length > 0 && (
-          <div className="card card-pad" style={{ marginBottom: 20 }}>
-            <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 12px' }}>
-              {t('publicReport.photos')}
-            </h2>
-            <MediaGallery items={photos} />
-          </div>
-        )}
-
-        {report.observations && (
-          <div className="card card-pad" style={{ marginBottom: 20 }}>
-            <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 10px' }}>
-              {t('publicReport.observations')}
-            </h2>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{report.observations}</p>
-          </div>
-        )}
-
-        {isDemand && report.approval && (
-          <div className="card card-pad" style={{ marginBottom: 20, borderColor: 'var(--st-apro-fg)' }}>
-            <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 10px' }}>
-              {t('public.approval')}
-            </h2>
-            {report.approval.comment && <p style={{ margin: '0 0 6px', fontSize: 14, lineHeight: 1.6 }}>{report.approval.comment}</p>}
-            <div className="mono" style={{ fontSize: 12, color: 'var(--text-3)' }}>{report.approval.at} · {report.approval.by}</div>
-          </div>
-        )}
-
-        {report.signature && (
-          <div className="card card-pad">
-            <h2 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 12px' }}>
-              {t('publicReport.signature')}
-            </h2>
-            <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-              <img src={report.signature.url} alt="Firma" style={{ height: 100, background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 8 }} />
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 15.5 }}>{report.signature.name}</div>
-                <div className="mono" style={{ fontSize: 13, color: 'var(--text-2)' }}>{report.signature.idNumber}</div>
-                <div className="mono" style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>{report.signature.at}</div>
-              </div>
-              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 7, color: 'var(--st-apro-fg)', fontSize: 13, fontWeight: 600 }}>
-                <Icon name="checkCircle" size={17} />
-                {t('publicReport.accepted')}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-3)', marginTop: 32 }}>{t('brand.developedBy')}</p>
+        <p className="pub-foot">{t('brand.developedBy')}</p>
       </div>
-
     </div>
   );
 }

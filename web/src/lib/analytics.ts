@@ -92,9 +92,9 @@ const SO_DOT: Record<string, string> = {
 };
 
 export function soByStatus(orders: ServiceOrder[]) {
-  const order = ['PROGRAMADA', 'NOTIFICADA', 'CONFIRMADA', 'REAGENDADA', 'EN_PROGRESO', 'SERVICIO_TERMINADO', 'PENDIENTE_FACTURAR', 'FACTURADA', 'CANCELADA'];
+  const order = (Object.keys(SO_STATUS) as ServiceOrder['status'][]);
   return order
-    .map((s) => ({ key: s, label: s, value: orders.filter((o) => o.status === s).length, color: SO_DOT[SO_STATUS[s as keyof typeof SO_STATUS].cls] }))
+    .map((s) => ({ key: s, label: s, value: orders.filter((o) => o.status === s).length, color: SO_DOT[SO_STATUS[s].cls] }))
     .filter((d) => d.value > 0);
 }
 

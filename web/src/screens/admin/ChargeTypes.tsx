@@ -1,7 +1,8 @@
 /* © 2026 Aditum — Aditum FieldOps — Tipos de cargo facturables (CABYS / IVA) */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Button, Input, Field, Modal, Toggle, SearchSelect, EmptyState, toast, confirmDialog } from '../../components/ui';
+import { Button, Input, Field, Modal, Toggle, SearchSelect, EmptyState, toast, confirmDialog } from '../../components/ui';
+import { ListSkeleton, MainCell, RowAct, RowActs, Section, SetRow, rowOpen } from '../../components/std';
 import { PageHeader } from './AdminShell';
 import { useChargeTypes } from '../../lib/chargeTypes';
 import { useCabys } from '../../lib/fiscalCatalogs';
@@ -25,56 +26,57 @@ export default function ChargeTypes({ ctx }: { ctx: AppCtx }) {
     setEdit(null);
   };
 
+  const removeType = async (c: ChargeType) => {
+    if (await confirmDialog({ title: t('common.delete'), message: t('chargeTypes.deleteConfirm'), tone: 'danger', confirmLabel: t('common.delete'), confirmIcon: 'trash' })) {
+      ct.remove(c.id);
+      toast(t('common.deleted'));
+    }
+  };
+
   return (
     <div className="fade-in">
-      <PageHeader
-        title={t('chargeTypes.title')}
-        sub={t('chargeTypes.sub')}
-        back={() => ctx.go('fiscalHub')}
-        action={<Button variant="primary" icon="plus" onClick={() => setEdit({ emitIva: true, issuesDocument: true })}>{t('chargeTypes.add')}</Button>}
-      />
+      <PageHeader title={t('chargeTypes.title')} />
 
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('chargeTypes.name')}</th>
-                <th>{t('chargeTypes.code')}</th>
-                <th>{t('chargeTypes.cabys')}</th>
-                <th>{t('chargeTypes.iva')}</th>
-                <th>{t('chargeTypes.issues')}</th>
-                <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ct.items.length === 0 ? (
+      <Section
+        flush
+        title={t('chargeTypes.listTitle')}
+        count={ct.loading ? undefined : ct.items.length}
+        actions={<Button variant="primary" icon="plus" onClick={() => setEdit({ emitIva: true, issuesDocument: true })}>{t('chargeTypes.add')}</Button>}
+      >
+        {ct.loading ? (
+          <ListSkeleton />
+        ) : ct.items.length === 0 ? (
+          <EmptyState icon="receipt" title={t('chargeTypes.emptyTitle')} sub={t('chargeTypes.emptySub')} />
+        ) : (
+          <div className="ad-list">
+            <table className="ad-table">
+              <thead>
                 <tr>
-                  <td colSpan={6}>
-                    <EmptyState icon="receipt" title={t('chargeTypes.emptyTitle')} sub={t('chargeTypes.emptySub')} />
-                  </td>
+                  <th>{t('chargeTypes.name')}</th>
+                  <th>{t('chargeTypes.cabys')}</th>
+                  <th>IVA</th>
+                  <th>{t('chargeTypes.issues')}</th>
+                  <th className="ad-right">{t('common.actions')}</th>
                 </tr>
-              ) : (
-                ct.items.map((c) => (
-                  <tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => setEdit({ ...c })}>
-                    <td style={{ fontWeight: 600 }}>{c.name}</td>
-                    <td className="mono" style={{ color: 'var(--text-2)' }}>{c.code || '—'}</td>
-                    <td className="mono" style={{ color: 'var(--text-2)' }}>{c.cabysCode || '—'}</td>
-                    <td><span className="tag">{c.emitIva ? t('chargeTypes.ivaTaxed') : t('chargeTypes.ivaExempt')}</span></td>
-                    <td style={{ color: 'var(--text-2)' }}>{c.issuesDocument ? t('common.yes') : t('common.no')}</td>
-                    <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                        <button className="icon-btn" title={t('common.edit')} onClick={() => setEdit({ ...c })}><Icon name="edit" size={16} /></button>
-                        <button className="icon-btn" style={{ color: 'var(--st-rech-fg)' }} title={t('common.delete')} onClick={async () => { if (await confirmDialog({ title: t('common.delete'), message: t('chargeTypes.deleteConfirm'), tone: 'danger', confirmLabel: t('common.delete'), confirmIcon: 'trash' })) { ct.remove(c.id); toast(t('common.deleted')); } }}><Icon name="trash" size={16} /></button>
-                      </div>
-                    </td>
+              </thead>
+              <tbody>
+                {ct.items.map((c) => (
+                  <tr key={c.id} {...rowOpen(() => setEdit({ ...c }))}>
+                    <MainCell icon="receipt" name={c.name} meta={c.code} />
+                    <td className="ad-nowrap" data-label={t('chargeTypes.cabys')}>{c.cabysCode || '—'}</td>
+                    <td data-label="IVA">{c.emitIva ? t('chargeTypes.ivaTaxed') : t('chargeTypes.ivaExempt')}</td>
+                    <td data-label={t('chargeTypes.issues')}>{c.issuesDocument ? t('common.yes') : t('common.no')}</td>
+                    <RowActs>
+                      <RowAct icon="edit" label={t('common.edit')} onClick={() => setEdit({ ...c })} />
+                      <RowAct danger icon="trash" label={t('common.delete')} onClick={() => removeType(c)} />
+                    </RowActs>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
 
       <Modal
         open={!!edit}
@@ -105,20 +107,14 @@ export default function ChargeTypes({ ctx }: { ctx: AppCtx }) {
                 />
               </Field>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>{t('chargeTypes.iva')}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('chargeTypes.ivaHint')}</div>
-              </div>
-              <Toggle on={edit.emitIva !== false} onClick={() => setEdit({ ...edit, emitIva: !(edit.emitIva !== false) })} />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>{t('chargeTypes.issues')}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('chargeTypes.issuesHint')}</div>
-              </div>
-              <Toggle on={edit.issuesDocument !== false} onClick={() => setEdit({ ...edit, issuesDocument: !(edit.issuesDocument !== false) })} />
-            </div>
+            <ul className="ad-set">
+              <SetRow title={t('chargeTypes.iva')} sub={t('chargeTypes.ivaHint')}>
+                <Toggle label={t('chargeTypes.iva')} on={edit.emitIva !== false} onClick={() => setEdit({ ...edit, emitIva: !(edit.emitIva !== false) })} />
+              </SetRow>
+              <SetRow title={t('chargeTypes.issues')} sub={t('chargeTypes.issuesHint')}>
+                <Toggle label={t('chargeTypes.issues')} on={edit.issuesDocument !== false} onClick={() => setEdit({ ...edit, issuesDocument: !(edit.issuesDocument !== false) })} />
+              </SetRow>
+            </ul>
           </div>
         )}
       </Modal>

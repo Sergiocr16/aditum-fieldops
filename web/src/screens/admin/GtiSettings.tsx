@@ -5,7 +5,9 @@ import { onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../lib/firebase';
 import { useTenant } from '../../lib/tenant';
-import { Icon, Button, Field, Input, Select, Toggle, SearchSelect, toast } from '../../components/ui';
+import { Button, Field, Input, Select, Toggle, SearchSelect, toast } from '../../components/ui';
+import { ConnPill, Section, SetRow } from '../../components/std';
+import { fmtDay } from '../../lib/dates';
 import { PageHeader } from './AdminShell';
 import { FISCAL_CURRENCIES } from '../../lib/fiscal';
 import { useActivity } from '../../lib/fiscalCatalogs';
@@ -62,7 +64,6 @@ export default function GtiSettings({ ctx }: { ctx: AppCtx }) {
 
   const hasPass = !!meta?.passCiphertext;
   const status = meta?.status || 'unset';
-  const statusColor = status === 'verified' ? 'var(--st-apro-fg)' : status === 'error' ? 'var(--st-rech-fg)' : 'var(--text-3)';
 
   const save = async () => {
     if (!accountNumber.trim()) return toast(t('gti.requiredAccount'), 'error');
@@ -104,21 +105,10 @@ export default function GtiSettings({ ctx }: { ctx: AppCtx }) {
 
   return (
     <div className="fade-in">
-      <PageHeader
-        title={t('gti.title')}
-        sub={t('gti.sub')}
-        back={() => ctx.go('fiscalHub')}
-      />
+      <PageHeader title={t('gti.title')} />
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <div className="section-label">{t('gti.credsSection')}</div>
-          <span className="badge" style={{ color: statusColor, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name={status === 'verified' ? 'checkCircle' : status === 'error' ? 'xCircle' : 'clock'} size={14} />
-            {t('gti.status_' + status)}
-          </span>
-        </div>
-        <p style={{ fontSize: 13, color: 'var(--text-2)', margin: '0 0 16px', lineHeight: 1.5 }}>{t('gti.intro')}</p>
+      <Section title={t('gti.credsSection')} actions={<ConnPill status={status} label={t('gti.status_' + status)} />}>
+        <p className="ad-intro">{t('gti.intro')}</p>
         <div className="form-grid">
           <Field label={t('gti.accountNumber')} required>
             <Input value={accountNumber} onChange={(e: any) => setAccountNumber(e.target.value)} />
@@ -126,7 +116,7 @@ export default function GtiSettings({ ctx }: { ctx: AppCtx }) {
           <Field label={t('gti.username')} required>
             <Input value={username} onChange={(e: any) => setUsername(e.target.value)} autoComplete="off" />
           </Field>
-          <div style={{ gridColumn: '1 / -1' }}>
+          <div className="ad-form-wide">
             <Field label={t('gti.password')} required={!hasPass} hint={hasPass ? t('gti.passKeep') : t('gti.passHint')} error={password && PASS_BAD.test(password) ? t('gti.passBadChars') : undefined}>
               <Input type="password" placeholder={hasPass ? '••••••••••••' : ''} value={password} onChange={(e: any) => setPassword(e.target.value)} autoComplete="new-password" />
             </Field>
@@ -159,26 +149,20 @@ export default function GtiSettings({ ctx }: { ctx: AppCtx }) {
           </Field>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--border)', marginTop: 14, paddingTop: 14 }}>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 600 }}>{t('gti.enabled')}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('gti.enabledHint')}</div>
-          </div>
-          <Toggle on={enabled} onClick={() => setEnabled((v) => !v)} />
-        </div>
+        <ul className="ad-set" style={{ marginTop: 20 }}>
+          <SetRow icon="zap" title={t('gti.enabled')} sub={t('gti.enabledHint')}>
+            <Toggle label={t('gti.enabled')} on={enabled} onClick={() => setEnabled((v) => !v)} />
+          </SetRow>
+        </ul>
 
-        {meta?.lastError && (
-          <div style={{ marginTop: 12, background: 'var(--st-rech-bg)', color: 'var(--st-rech-fg)', borderRadius: 10, padding: '10px 12px', fontSize: 12.5 }}>
-            {t('gti.lastError')}: {meta.lastError}
-          </div>
-        )}
+        {meta?.lastError && <div className="ad-alert">{t('gti.lastError')}: {meta.lastError}</div>}
+        {meta?.lastTestAt && <p className="ad-foot-note">{t('gti.lastTest')}: {fmtDay(meta.lastTestAt)}</p>}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-          <Button variant="ghost" icon="zap" onClick={test} disabled={testing}>{testing ? '…' : t('gti.testBtn')}</Button>
+        <div className="ad-foot">
+          <Button className="btn btn-ghost ad-soft" icon="zap" onClick={test} disabled={testing}>{testing ? '…' : t('gti.testBtn')}</Button>
           <Button variant="primary" onClick={save} disabled={saving}>{saving ? '…' : t('common.save')}</Button>
         </div>
-        {meta?.lastTestAt && <p className="mono" style={{ fontSize: 12, color: 'var(--text-3)', margin: '10px 0 0' }}>{t('gti.lastTest')}: {meta.lastTestAt}</p>}
-      </div>
+      </Section>
     </div>
   );
 }

@@ -1,0 +1,379 @@
+/* =========================================================================
+ * Aditum FieldOps · navegación (riel, menú secundario, burbuja, header,
+ * barra inferior y hoja de celular).
+ *
+ * Copia adaptada de `content/css/aditum-nav.css` de Aditum App (aditum-jh): el
+ * menú debe verse y moverse igual allá y acá. No cambies valores a mano; si el
+ * original cambia, traé el cambio. Diferencias con el original:
+ *   - menú en el dorado de marca (--gold) con texto e íconos --gold-fg, en vez
+ *     del azul del original (pedido de Sergio); colores desde los tokens de
+ *     FieldOps para respetar la marca blanca de cada empresa
+ *   - sin las piezas que FieldOps no usa (IA, condominio, pestañas, DEMO,
+ *     sub-opciones y tema oscuro)
+ *   - el bloque "Integración con FieldOps" del final es propio
+ * Lo pinta `components/AdminNav.tsx`; la barra del técnico, `MobileShell.tsx`.
+ * ========================================================================= */
+
+/* ---------- Aislamiento del CSS global de la app ---------- */
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble){font-size:16px;font-weight:400;font-style:normal;line-height:normal;letter-spacing:normal;text-align:start;text-transform:none;
+  text-shadow:none;white-space:normal;word-spacing:normal;-webkit-text-size-adjust:auto;text-size-adjust:auto;-webkit-tap-highlight-color:initial}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble),:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) *,:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) *::before,:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) *::after{box-sizing:content-box}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) :where(button,select,textarea,input[type="search"]){box-sizing:border-box}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) button{line-height:normal;letter-spacing:normal;text-transform:none;font-weight:400;margin:0;outline:none;cursor:default;
+  -webkit-appearance:auto;appearance:auto}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) label{display:inline;max-width:none;margin:0;font-weight:inherit;font-size:inherit}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) h2,:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) h3{font-family:inherit;line-height:normal;color:inherit}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) h2{font-size:1.5em;font-weight:bold;margin:.83em 0}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) h3{font-size:1.17em;font-weight:bold;margin:1em 0}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) small{font-size:smaller;font-weight:inherit;line-height:inherit;color:inherit}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) b{font-weight:bold}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) i{font-style:italic}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) mark{padding:0}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) img{vertical-align:baseline}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) a{color:inherit;text-decoration:none}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) input{line-height:normal;margin:0;height:auto;box-shadow:none;border-radius:0}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) input[type="search"]{-webkit-appearance:auto;appearance:auto;box-sizing:border-box}
+
+:root{
+  --an-rail:var(--gold);
+  --an-rail-fg:var(--gold-fg); --an-rail-soft:color-mix(in srgb,var(--an-rail-fg) 10%,transparent); --an-rail-line:color-mix(in srgb,var(--an-rail-fg) 24%,transparent);
+  --an-page:var(--bg); --an-bg:#ffffff; --an-panel:#ffffff; --an-surface:#ffffff; --an-panel-w:272px;
+  --an-fg:#1c1c1e; --an-sub:#3c3c43; --an-muted:#8e8e93; --an-icon:#55555b;
+  --an-line:rgba(60,60,67,.11); --an-hover:rgba(118,118,128,.08); --an-field:rgba(118,118,128,.12);
+
+  --an-accent:var(--gold); --an-accent-ink:color-mix(in srgb,var(--an-accent) 60%,#000);
+  --an-hl:color-mix(in srgb,var(--an-accent) 18%,var(--an-surface)); --an-hl-line:color-mix(in srgb,var(--an-accent) 45%,var(--an-surface));
+  --an-shadow:0 18px 40px rgba(20,33,61,.16),0 2px 8px rgba(20,33,61,.08);
+  --an-glass:rgba(255,255,255,.3); --an-glass-sheen:rgba(255,255,255,.55); --an-glass-edge:rgba(255,255,255,.75); --an-glass-rim:rgba(20,33,61,.08);
+  --an-font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --an-ease:cubic-bezier(.32,.72,0,1);
+  /* Movimiento: tres duraciones y dos curvas para todo lo que se anime (toque, entrada/salida, cambio de pantalla) */
+  --an-dur-fast:120ms; --an-dur:240ms; --an-dur-slow:380ms; --an-ease-out:cubic-bezier(.2,.8,.2,1);
+}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble){color:var(--an-fg);font-family:var(--an-font);-webkit-font-smoothing:antialiased}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) button{font:inherit;color:inherit}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) svg{display:block}
+.an-app{display:flex;height:100%}
+/* Alto minimo solo con el riel de escritorio. En telefono y tablet el shell mide justo la ventana: html y body no hacen
+   scroll, asi que con 560 px fijos en una ventana mas baja (telefono chico, teclado abierto en Android) la parte de
+   abajo de #content quedaba fuera de la pantalla y no se podia llegar a los botones de guardar. Tampoco en una tablet
+   acostada (960 px o mas de ancho) con el teclado abierto: solo con mouse (hover + puntero fino). */
+@media (min-width:960px) and (hover:hover) and (pointer:fine){.an-app{min-height:560px}}
+
+/* ---------- Riel principal (siempre fijo) ---------- */
+.an-app{background:var(--an-panel);transition:background .45s var(--an-ease)}
+/* Menú secundario contraído: detrás del menú principal se ve el gris de la pantalla */
+.an-app.an-collapsed{background:var(--an-page)}
+.an-app.an-collapsed .an-panel{border-right-width:0}
+.an-main{background:var(--an-page)}
+.an-rail{width:68px;flex:none;background:var(--an-rail);display:flex;flex-direction:column;align-items:center;
+  margin:10px 4px 10px max(10px,env(safe-area-inset-left,0px));padding:12px 0;border-radius:22px;
+  box-shadow:0 10px 30px rgba(20,33,61,.18),0 2px 6px rgba(20,33,61,.1);
+  position:relative;gap:10px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;z-index:30}
+.an-rail::-webkit-scrollbar{display:none}
+.an-expand-wrap{display:grid;grid-template-rows:0fr;opacity:0;width:100%;margin-top:-14px;transition:grid-template-rows .45s var(--an-ease),opacity .25s,margin .45s var(--an-ease)}
+.an-expand-wrap>div{overflow:hidden;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.an-app.an-collapsed .an-expand-wrap{grid-template-rows:1fr;opacity:1;margin-top:0}
+.an-expand-btn{width:44px;height:38px;border:none;border-radius:12px;background:transparent;color:var(--an-rail-fg);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,transform .2s var(--an-ease)}
+.an-expand-btn:hover{background:var(--an-rail-soft)}
+.an-expand-btn:active{transform:scale(.92)}
+.an-expand-btn:focus-visible{outline:2px solid var(--an-rail-fg);outline-offset:-2px}
+.an-rail-sep{width:28px;height:1px;background:var(--an-rail-line);flex:none;margin-bottom:2px}
+.an-rail-list,.an-rail-bottom{display:flex;flex-direction:column;gap:4px;width:100%;align-items:center}
+.an-rail-bottom{padding-top:10px;position:relative}
+.an-rail-bottom::before{content:"";position:absolute;top:2px;left:20px;right:20px;height:1px;background:var(--an-rail-line)}
+.an-rail-btn{position:relative;z-index:1;width:56px;height:52px;flex:none;padding:0;border:none;background:transparent;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;
+  color:var(--an-rail-fg);transition:color .25s,transform .2s var(--an-ease),background .2s}
+.an-rail-btn:hover,.an-rail-btn.an-hover{background:var(--an-rail-soft)}
+.an-rail-btn.an-current{color:var(--an-rail-fg)}
+/* Seleccionado: cuadro claro redondeado solo detrás del ícono */
+.an-rail-btn[data-sec]{height:62px;gap:3px}
+.an-rail-btn[data-sec] > svg{box-sizing:content-box;padding:8px;border-radius:13px;box-shadow:inset 0 0 0 0 transparent;
+  transition:box-shadow .45s var(--an-ease),background .25s,stroke .3s,transform .2s var(--an-ease)}
+/* Al seleccionar, el borde se "llena" desde las orillas hacia el centro */
+.an-rail-btn[data-sec].an-current > svg{stroke:var(--an-rail);box-shadow:inset 0 0 0 30px var(--an-rail-fg),0 4px 12px rgba(0,0,0,.18)}
+.an-rail-btn[data-sec].an-current span{font-weight:700}
+.an-rail-btn[data-sec]:hover,.an-rail-btn[data-sec].an-hover{background:transparent}
+/* Al pasar el mouse: solo el borde */
+.an-rail-btn[data-sec]:hover:not(.an-current) > svg,.an-rail-btn[data-sec].an-hover:not(.an-current) > svg{background:var(--an-rail-soft);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--an-rail-fg) 45%,transparent)}
+
+.an-rail-btn:active{transform:scale(.92)}
+.an-rail-btn:focus-visible{outline:2px solid var(--an-rail-fg);outline-offset:-2px}
+.an-rail-btn span{font-size:10px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.an-rail-btn svg{stroke:currentColor}
+
+/* ---------- Menú secundario (fijo / contraído) ---------- */
+.an-panel{position:relative;width:var(--an-panel-w);flex:none;overflow:hidden;background:var(--an-panel);border-right:1px solid var(--an-line);
+  transition:width .5s var(--an-ease),border-color .5s;z-index:20}
+.an-app.an-collapsed .an-panel{width:0;border-right-color:transparent}
+.an-panel-inner{width:var(--an-panel-w);height:100%;display:flex;flex-direction:column}
+/* Agarradera para cambiar el ancho del menú secundario */
+.an-resizer{position:absolute;top:0;right:0;bottom:0;width:10px;cursor:col-resize;z-index:5;touch-action:none}
+.an-resizer::after{content:"";position:absolute;top:0;bottom:0;right:0;width:3px;border-radius:2px;background:transparent;transition:background .2s}
+.an-resizer:hover::after,.an-resizing .an-resizer::after,.an-resizer:focus-visible::after{background:var(--an-accent)}
+.an-resizer:focus-visible{outline:none}
+.an-resizing,.an-resizing *{cursor:col-resize!important;user-select:none!important}
+.an-resizing .an-panel{transition:none}
+.an-app.an-collapsed .an-resizer{display:none}
+.an-panel-body{flex:1;min-height:0;display:flex;flex-direction:column;transition:opacity .18s ease,transform .35s var(--an-ease)}
+.an-panel-body.an-swap{opacity:0;transform:translateX(-10px)}
+.an-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:14px 16px 8px 22px}
+#an-collapseBtn{flex:none;margin-top:-1px}
+.an-panel-head h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+
+.an-panel-scroll{flex:1;overflow-y:auto;padding:2px 0 24px}
+.an-panel-scroll::-webkit-scrollbar{width:6px}.an-panel-scroll::-webkit-scrollbar-thumb{background:var(--an-field);border-radius:3px}
+
+.an-icon-btn{height:30px;min-width:30px;padding:0 8px;border:none;border-radius:8px;background:transparent;display:inline-flex;align-items:center;gap:6px;
+  cursor:pointer;color:var(--an-accent-ink);font-size:12.5px;font-weight:600;transition:background .2s}
+.an-icon-btn:hover{background:var(--an-hl)}
+.an-icon-btn:focus-visible{outline:2px solid var(--an-fg);outline-offset:1px}
+.an-icon-btn svg{stroke:currentColor}
+
+/* ---------- Opciones (compartidas por panel y burbuja) ---------- */
+.an-opt{position:relative;width:calc(100% - 20px);margin:1px 10px;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;
+  border:1px solid transparent;border-radius:12px;background:transparent;cursor:pointer;text-align:left;color:var(--an-fg);
+  transition:background .2s,border-color .2s,transform .2s var(--an-ease)}
+.an-opt:hover{background:var(--an-hover)}
+.an-opt:active{transform:scale(.97)}
+.an-opt:focus-visible{outline:2px solid var(--an-fg);outline-offset:-2px}
+.an-opt svg.an-ic{flex:none;stroke:var(--an-icon)}
+.an-opt .an-lb{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.an-opt.an-sel{background:var(--an-hl);border-color:transparent}
+.an-opt.an-sel .an-lb{font-weight:600;color:var(--an-accent-ink)}
+.an-opt.an-sel svg.an-ic{stroke:var(--an-accent-ink)}
+
+/* ---------- Burbuja flotante ---------- */
+.an-bubble{position:fixed;left:94px;top:80px;width:min(280px,calc(100vw - 108px));max-height:calc(100% - 24px);display:flex;flex-direction:column;
+  /* Estilo vidrio líquido: fondo translúcido que desenfoca lo que está detrás */
+  background:linear-gradient(150deg,var(--an-glass-sheen) 0%,transparent 45%,transparent 70%,var(--an-glass-sheen) 140%),var(--an-glass);
+  -webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.04);backdrop-filter:blur(14px) saturate(190%) brightness(1.04);
+  border:1px solid var(--an-glass-rim);border-radius:24px;
+  box-shadow:var(--an-shadow),inset 0 1px 0 var(--an-glass-edge),inset 0 0 0 1px var(--an-glass-edge),inset 0 -8px 20px -14px var(--an-glass-edge);z-index:50;
+  opacity:0;transform:translateX(-8px) scale(.97);transform-origin:left center;pointer-events:none;
+  transition:opacity .16s ease,transform .3s var(--an-ease),top .28s var(--an-ease)}
+.an-bubble.an-show{opacity:1;transform:none;pointer-events:auto}
+.an-bubble.an-instant{transition:opacity .16s ease,transform .3s var(--an-ease)}
+.an-bubble .an-opt:hover{background:var(--an-glass-sheen)}
+.an-bubble .an-opt.an-sel{background:color-mix(in srgb,var(--an-accent) 20%,transparent);border-color:transparent}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.an-bubble{background:var(--an-surface)}}
+.an-bubble-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 10px 6px 20px}
+.an-bubble-head h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.an-bubble-list{overflow-y:auto;padding:2px 0 10px}
+
+/* ---------- Barra superior ---------- */
+.an-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding-bottom:12px;border-bottom:1px solid var(--an-line)}
+.an-brand{display:flex;align-items:center;gap:9px;flex:none}
+.an-brand-img{display:block;flex:none;height:40px;width:auto;aspect-ratio:656/160;object-fit:contain}
+.an-top-actions{display:flex;align-items:center;gap:8px;min-width:0}
+/* Botones tipo cápsula de vidrio líquido */
+
+.an-avatar:focus-visible{outline:2px solid var(--an-accent);outline-offset:2px}
+
+.an-avatar{width:38px;height:38px;border-radius:50%;border:none;flex:none;cursor:pointer;margin-left:4px;
+  background:var(--an-rail);color:var(--an-rail-fg);font-size:13px;font-weight:700;letter-spacing:.02em;
+  box-shadow:0 0 0 2px var(--an-bg),0 0 0 3px var(--an-line);transition:transform .2s var(--an-ease)}
+.an-avatar:hover{transform:scale(1.05)}
+
+@media (max-width:520px){.an-brand{display:none}.an-top-actions{margin-left:auto}}
+.an-topbar{border-bottom:none}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble)[hidden],:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) [hidden]{display:none!important}
+:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble)[hidden],:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) [hidden]{display:none!important}
+/* ---------- Buscador del menú ---------- */
+.an-menu-search{margin:4px 12px 2px;height:40px;border-radius:12px;background:var(--an-field);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;
+  border:1px solid transparent;transition:border-color .2s,background .2s,box-shadow .2s;cursor:text}
+.an-menu-search:focus-within{background:var(--an-surface);border-color:var(--an-hl-line);box-shadow:0 0 0 3px var(--an-hl)}
+.an-menu-search svg{stroke:var(--an-muted);flex:none}
+.an-menu-search input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:14px;color:var(--an-fg)}
+.an-menu-search input::-webkit-search-cancel-button{display:none}
+
+.an-ms-clear{width:22px;height:22px;border-radius:50%;border:none;background:var(--an-muted);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.an-ms-clear svg{stroke:var(--an-surface)}
+.an-res-group{padding:12px 22px 4px;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--an-muted);display:flex;align-items:center;gap:7px}
+.an-res-group svg{stroke:var(--an-muted)}
+
+.an-res-group mark{background:none;color:var(--an-fg)}
+.an-opt mark{background:color-mix(in srgb,var(--an-accent) 38%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.an-opt.an-kbd-on{background:var(--an-hover);border-color:var(--an-line)}
+.an-no-res{padding:28px 22px;text-align:center;font-size:14px;color:var(--an-muted);line-height:1.5}
+.an-rail-btn.an-dim{opacity:.35}
+/* ================= TABLET (hasta 1180px) =================
+   El menú principal se queda; el menú secundario se abre flotando encima del contenido al tocar una sección
+   y se cierra solo al escoger una opción. No hay burbujas (en pantallas táctiles no existe "pasar el mouse"). */
+.an-app.an-compact{position:relative;background:var(--an-page)}
+.an-app.an-compact .an-panel{position:absolute;left:calc(max(10px,env(safe-area-inset-left,0px)) + 76px);top:10px;bottom:10px;z-index:40;border-radius:22px;
+  border:1px solid var(--an-line);box-shadow:0 24px 60px rgba(0,20,35,.22),0 4px 14px rgba(0,20,35,.1)}
+.an-app.an-compact.an-collapsed .an-panel{border-width:0;box-shadow:none}
+.an-app.an-compact .an-resizer{display:none}
+.an-app.an-compact .an-panel-inner{width:300px}
+.an-app.an-compact.an-overlay .an-panel{width:300px}
+.an-scrim{position:fixed;inset:0;z-index:35;background:rgba(0,20,35,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+.an-app.an-overlay ~ .an-scrim,.an-scrim.an-show{opacity:1;pointer-events:auto}
+
+/* ================= CELULAR (hasta 700px) ================= */
+.an-tabbar,.an-sheet,.an-tb-menu{display:none}
+@media (max-width:700px){
+  .an-rail,.an-panel{display:none!important}
+  .an-topbar{min-height:44px;padding-bottom:4px}
+  .an-brand,.an-top-actions{display:flex}
+  .an-brand-img{height:26px}
+  .an-top-actions{margin-left:auto}
+  .an-top-actions{gap:6px}
+  .an-avatar{width:36px;height:36px;margin-left:0}
+  .an-bubble{display:none}
+
+  /* Barra de navegación inferior */
+  .an-tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:44;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));height:70px;padding:0 4px;border-radius:26px;
+    background:var(--an-rail);box-shadow:0 12px 30px rgba(0,20,35,.28)}
+  /* Vidrio líquido, la misma receta que la hoja «Más» (.an-sheet) pero en el azul de la barra: brillo diagonal,
+     desenfoque de lo que pasa por detrás, borde fino y luz arriba. El azul queda más denso que el blanco de la hoja
+     (72 % vs 52 %) para que el texto blanco se lea sobre fondos claros. */
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    .an-tabbar{
+      background:linear-gradient(160deg,rgba(255,255,255,.18) 0%,transparent 40%),color-mix(in srgb,var(--an-rail) 88%,transparent);
+      -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+      border:1px solid rgba(0,20,35,.12);
+      box-shadow:0 12px 30px rgba(0,20,35,.28),inset 0 1px 0 rgba(255,255,255,.22)}
+  }
+  .an-tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:transparent;color:var(--an-rail-fg);font:600 10.5px var(--an-font);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .an-tb > svg{box-sizing:content-box;padding:6px;border-radius:12px;stroke:var(--an-rail-fg);box-shadow:inset 0 0 0 0 transparent;transition:box-shadow .45s var(--an-ease),stroke .3s}
+  .an-tb.an-on > svg{stroke:var(--an-rail);box-shadow:inset 0 0 0 30px var(--an-rail-fg)}
+  .an-tb.an-on span{font-weight:700}
+
+  /* Hoja que sube desde abajo con las opciones */
+  /* Hoja de vidrio líquido: translúcida y desenfoca lo que está detrás */
+  .an-sheet{display:flex;flex-direction:column;position:fixed;z-index:50;left:6px;right:6px;bottom:6px;max-height:86%;border-radius:32px;
+    background:linear-gradient(160deg,var(--an-glass-sheen) 0%,transparent 40%),color-mix(in srgb,var(--an-surface) 52%,transparent);
+    -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+    border:1px solid var(--an-glass-rim);box-shadow:0 -10px 40px rgba(0,20,35,.18),inset 0 1px 0 var(--an-glass-edge);padding-bottom:env(safe-area-inset-bottom,0px);transform:translateY(105%);transition:transform .45s var(--an-ease)}
+  .an-sheet.an-show{transform:none}
+  .an-sheet-grab{width:42px;height:5px;border-radius:3px;background:var(--an-line);margin:10px auto 2px;flex:none}
+  .an-sheet-head{display:flex;align-items:center;gap:6px;padding:6px 14px 8px 20px;flex:none}
+  .an-sheet-head h2{flex:1;margin:0;font-size:21px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .an-sheet-head button{width:38px;height:38px;border-radius:50%;border:none;background:var(--an-field);display:grid;place-items:center;cursor:pointer;flex:none}
+  .an-sheet-head button svg{stroke:var(--an-sub)}
+  .an-sheet-body{flex:1;min-height:0;overflow-y:auto;padding:4px 0 20px}
+  .an-sheet .an-opt{height:48px}
+  .an-sheet .an-menu-search{margin:4px 16px 12px}
+  .an-sec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 14px 8px}
+  .an-sheet .an-menu-search{background:color-mix(in srgb,var(--an-surface) 55%,transparent);border-color:var(--an-glass-rim)}
+  .an-sheet .an-opt:hover{background:var(--an-glass-sheen)}
+  .an-sheet .an-opt.an-sel{background:color-mix(in srgb,var(--an-accent) 22%,transparent)}
+  .an-sheet-grab{background:color-mix(in srgb,var(--an-fg) 20%,transparent)}
+  .an-sheet-head button{background:color-mix(in srgb,var(--an-surface) 60%,transparent)}
+  .an-sec-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;border:1px solid var(--an-glass-rim);border-radius:20px;background:color-mix(in srgb,var(--an-surface) 45%,transparent);cursor:pointer;
+    font:600 12.5px var(--an-font);color:var(--an-fg);text-align:center}
+  .an-sec-tile.an-on{background:color-mix(in srgb,var(--an-accent) 24%,transparent)}
+  .an-scrim.an-show{background:rgba(0,20,35,.12)}
+  /* Menú pequeño de vidrio que aparece encima de la opción tocada (estilo iOS) */
+  .an-tb-menu{display:block;position:fixed;z-index:52;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:12px;width:max-content;min-width:200px;max-width:min(310px,calc(100vw - 24px));
+    padding:8px;border-radius:28px;border:1px solid var(--an-glass-rim);
+    background:linear-gradient(160deg,var(--an-glass-sheen) 0%,transparent 45%),color-mix(in srgb,var(--an-surface) 58%,transparent);
+    -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+    box-shadow:0 18px 50px rgba(0,20,35,.22),0 2px 8px rgba(0,20,35,.08),inset 0 1px 0 var(--an-glass-edge);
+    opacity:0;pointer-events:none}
+  .an-tb-menu.an-show{opacity:1;pointer-events:auto}
+  .an-tb:active > svg{transform:scale(.88)}
+  .an-tb > svg{transition:box-shadow .45s var(--an-ease),stroke .3s,transform .2s var(--an-ease)}
+  .an-tbm-scroll{max-height:calc(100vh - 220px);overflow-y:auto}
+  .an-tbm-label{padding:8px 14px 4px 44px;font-size:12.5px;font-weight:600;color:var(--an-muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .an-tbm-item{width:100%;display:grid;grid-template-columns:20px 22px minmax(0,1fr);align-items:center;gap:10px;min-height:46px;padding:0 12px 0 10px;border:none;border-radius:16px;
+    background:transparent;cursor:pointer;text-align:left;font:500 16px var(--an-font);color:var(--an-fg);-webkit-tap-highlight-color:transparent}
+  .an-tbm-item:active,.an-tbm-item:hover{background:color-mix(in srgb,var(--an-fg) 7%,transparent)}
+  .an-tbm-item .an-ck{stroke:var(--an-fg)}
+  .an-tbm-item .an-ic{stroke:var(--an-fg)}
+  .an-tbm-item.an-sel{font-weight:700}
+  .an-tbm-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .an-sec-tile i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--an-rail)}
+  .an-sec-tile i svg{stroke:var(--an-rail-fg)}
+
+}
+@media (prefers-reduced-motion:reduce){:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble),:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) *,:where(.an-rail,.an-panel,.an-topbar,.an-scrim,.an-tabbar,.an-tb-menu,.an-sheet,.an-bubble) *::before{transition-duration:.01ms!important}}
+/* ---------- Riel que cabe en la ventana sin desplazarse ----------
+   Con todas las secciones (12 + IA + Configuracion) el riel media ~950 px y en una portatil habia que desplazarlo.
+   Ahora los botones de seccion ceden alto por igual (de 62 a 38 px) hasta caber; cada boton es un contenedor y, segun
+   el alto que le toco, encoge el cuadro del icono y la etiqueta. Las herramientas de abajo no ceden. Solo si la
+   ventana es tan baja que ni a 38 px caben, se desplaza la lista (no el riel entero). */
+/* El relleno (compensado con margen negativo) deja sitio al anillo de foco y a la sombra del primer y ultimo boton,
+   que el recorte de la lista se comia. */
+.an-rail-list{flex:0 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;padding-block:6px;margin-block:-6px}
+.an-rail-list::-webkit-scrollbar{display:none}
+.an-rail-tools{flex:none}
+.an-rail-list > .an-rail-btn[data-sec]{flex:1 1 62px;height:auto;min-height:38px;max-height:62px;container-type:size}
+@container (max-height:57px){
+  .an-rail-btn[data-sec] > svg{padding:5px;border-radius:11px}
+
+}
+@container (max-height:49px){
+  .an-rail-btn[data-sec] > svg{padding:3px;width:20px;height:20px;border-radius:9px}
+  .an-rail-btn[data-sec] span{font-size:9.5px;line-height:11px}
+
+}
+@container (max-height:41px){
+  .an-rail-btn[data-sec] > svg{padding:2px}
+  .an-rail-btn[data-sec] span{margin-top:-2px}
+
+}
+/* En ventanas bajas el riel tambien recorta su propio aire (relleno y separaciones) antes de encoger botones. */
+@media (max-height:780px){
+  .an-rail{padding:8px 0;gap:6px}
+  .an-expand-wrap>div{gap:6px}
+  .an-expand-btn{height:32px}
+  .an-rail-list{gap:2px}
+  .an-rail-bottom{padding-top:8px}
+}
+
+/* =========================================================================
+ * Integración con FieldOps (no viene de Aditum App)
+ * ========================================================================= */
+#an-collapseBtn.an-icon-btn{color:var(--an-muted)}
+.an-main{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;overflow:hidden;
+  --an-pad-l:max(32px,env(safe-area-inset-left,0px));--an-pad-r:max(32px,env(safe-area-inset-right,0px));--an-pad-b:32px;--an-bar-gap:0px}
+.an-app.an-compact .an-main{--an-pad-l:max(20px,env(safe-area-inset-left,0px));--an-pad-r:max(20px,env(safe-area-inset-right,0px))}
+.an-topbar{flex:none;padding:12px var(--an-pad-r) 8px var(--an-pad-l)}
+/* `.content` sigue siendo el contenedor de scroll de las pantallas (App.tsx lo sube al navegar). */
+.an-main > .content{min-height:0;padding:12px var(--an-pad-r) var(--an-pad-b) var(--an-pad-l)}
+/* Logo de la empresa: se sube pensado para verse sobre el color primario, por eso va en una ficha de ese color. */
+.an-brand--tenant{padding:6px 14px;border-radius:12px;background:var(--navy-800)}
+.an-top-title{min-width:0;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+
+/* Burbuja: vidrio más denso que el original; sobre las tarjetas oscuras del dashboard no se leía. */
+.an-bubble{background:linear-gradient(150deg,var(--an-glass-sheen) 0%,transparent 45%),color-mix(in srgb,var(--an-surface) 80%,transparent);
+  -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%)}
+/* Menú de cuenta (avatar): mismo vidrio que la burbuja */
+.an-user{position:relative;flex:none}
+.an-user-pop{position:absolute;right:0;top:calc(100% + 10px);width:264px;padding:8px;border-radius:24px;z-index:45;
+  background:linear-gradient(150deg,var(--an-glass-sheen) 0%,transparent 45%),color-mix(in srgb,var(--an-surface) 72%,transparent);
+  -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+  border:1px solid var(--an-glass-rim);box-shadow:var(--an-shadow),inset 0 1px 0 var(--an-glass-edge)}
+.an-user-pop > .an-opt{width:100%;margin:0}
+.an-user-id{padding:8px 12px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.an-user-id b{font-size:15px;font-weight:700}
+.an-user-id span{font-size:12.5px;color:var(--an-muted)}
+.an-user-id b,.an-user-id span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-width:700px){
+  .an-main{--an-pad-l:max(14px,env(safe-area-inset-left,0px));--an-pad-r:max(14px,env(safe-area-inset-right,0px));
+    --an-pad-b:calc(110px + env(safe-area-inset-bottom,0px));--an-bar-gap:calc(88px + env(safe-area-inset-bottom,0px))}
+  .an-topbar{padding-block:10px 4px}
+  .an-brand{display:none}
+  .an-top-title{display:block}
+}
+
+/* Barra inferior del técnico: la misma barra, dentro del marco móvil y visible a cualquier ancho. */
+.an-tabbar.an-tabbar--tech{display:grid;position:relative;z-index:1;flex:none;left:auto;right:auto;bottom:auto;height:70px;padding:0 4px;
+  margin:8px 10px calc(10px + env(safe-area-inset-bottom,0px));border-radius:26px;border:none;
+  background:var(--an-rail);box-shadow:0 12px 30px rgba(0,20,35,.28)}
+.an-tabbar--tech .an-tb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:transparent;color:var(--an-rail-fg);
+  font:600 10.5px var(--an-font);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.an-tabbar--tech .an-tb > svg{box-sizing:content-box;padding:6px;border-radius:12px;stroke:var(--an-rail-fg);box-shadow:inset 0 0 0 0 transparent;
+  transition:box-shadow .45s var(--an-ease),stroke .3s,transform .2s var(--an-ease)}
+.an-tabbar--tech .an-tb.an-on > svg{stroke:var(--an-rail);box-shadow:inset 0 0 0 30px var(--an-rail-fg)}
+.an-tabbar--tech .an-tb.an-on span{font-weight:700}
+.an-tabbar--tech .an-tb:active > svg{transform:scale(.88)}
+.an-tb-badge{position:absolute;top:6px;left:calc(50% + 8px);box-sizing:border-box;min-width:17px;height:17px;padding:0 4px;border-radius:999px;display:grid;place-items:center;
+  background:var(--an-rail-fg);color:var(--an-rail);font-size:10.5px;font-weight:800;font-style:normal;box-shadow:0 0 0 2px var(--an-rail)}

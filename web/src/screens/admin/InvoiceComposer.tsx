@@ -7,7 +7,8 @@ import { functions } from '../../lib/firebase';
 import { useTenant } from '../../lib/tenant';
 import { useClients } from '../../lib/clients';
 import { useChargeTypes } from '../../lib/chargeTypes';
-import { Icon, Button, Field, Input, Select, EmptyState, toast } from '../../components/ui';
+import { Button, Field, Input, Select, EmptyState, toast } from '../../components/ui';
+import { Fact, Facts, RowAct, RowActs, Section } from '../../components/std';
 import { PageHeader } from './AdminShell';
 import { identLabel } from './Clients';
 import { currencySymbol, formatMoney, lineCalc, FISCAL_CURRENCIES } from '../../lib/fiscal';
@@ -98,128 +99,100 @@ export default function InvoiceComposer({ ctx, itemIds }: { ctx: AppCtx; itemIds
 
   return (
     <div className="fade-in">
-      <PageHeader title={t('invoice.newTitle')} sub={t('invoice.newSub')} back={() => ctx.go('billing')} />
+      <PageHeader title={t('invoice.newTitle')} back={() => ctx.go('billing')} />
 
-      {/* Documento estilo factura */}
-      <div className="card card-pad" style={{ maxWidth: 880, margin: '0 auto' }}>
-        {/* Encabezado: emisor + tipo de documento + moneda */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: 19, fontWeight: 800, color: 'var(--navy-800)' }}>{emisor}</div>
-            <div style={{ fontSize: 12.5, color: 'var(--text-3)' }}>{t('invoice.electronic')}</div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', color: 'var(--gold-600)' }}>{t('invoice.docType')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text-3)', margin: '2px 0 8px' }}>{t('invoice.draft')}</div>
-            <div className="section-label" style={{ marginBottom: 4 }}>{t('invoice.currency')}</div>
-            <div style={{ width: 120, marginLeft: 'auto' }}>
-              <Select value={currency} onChange={(e: any) => setCurrency(e.target.value)}>
-                {FISCAL_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ height: 1, background: 'var(--border)', margin: '16px 0' }} />
-
-        {/* Receptor */}
-        <div className="section-label" style={{ marginBottom: 8 }}>{t('invoice.billTo')}</div>
-        <div style={{ maxWidth: 420 }}>
-          <Select value={receptorId} onChange={(e: any) => setReceptorId(e.target.value)}>
-            <option value="">{t('invoice.selectReceptor')}</option>
-            {clients.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
-        </div>
-        {receptor && (
-          <div style={{ marginTop: 10, background: 'var(--surface-2)', borderRadius: 10, padding: '12px 14px', fontSize: 13, lineHeight: 1.6 }}>
-            <div style={{ fontWeight: 700 }}>{receptor.name}{receptor.comercialName ? <span style={{ fontWeight: 400, color: 'var(--text-3)' }}> · {receptor.comercialName}</span> : null}</div>
-            <div style={{ color: 'var(--text-2)' }}>{identLabel(t, receptor.identType)}: <span className="mono">{receptor.identNumber}</span></div>
-            <div style={{ color: 'var(--text-2)' }}>{receptor.email}{receptor.direction ? ` · ${receptor.direction}` : ''}</div>
-          </div>
-        )}
-
-        <div style={{ height: 1, background: 'var(--border)', margin: '16px 0' }} />
-
-        {/* Líneas */}
-        <div style={{ overflowX: 'auto' }}>
-          <table className="data-table" style={{ minWidth: 720 }}>
-            <thead>
-              <tr>
-                <th style={{ width: 30 }}>#</th>
-                <th>{t('invoice.description')}</th>
-                <th style={{ width: 180 }}>{t('invoice.chargeType')}</th>
-                <th style={{ width: 140, textAlign: 'right' }}>{t('invoice.amount')}</th>
-                <th style={{ width: 110, textAlign: 'right' }}>{t('invoice.iva')}</th>
-                <th style={{ width: 130, textAlign: 'right' }}>{t('invoice.lineTotal')}</th>
-                <th style={{ width: 36 }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l, i) => (
-                <tr key={i}>
-                  <td style={{ color: 'var(--text-3)' }}>{i + 1}</td>
-                  <td><Input placeholder={t('invoice.descriptionPh')} value={l.description} onChange={(e: any) => setLine(i, { description: e.target.value })} /></td>
-                  <td>
-                    <Select value={l.chargeTypeId} onChange={(e: any) => setLine(i, { chargeTypeId: e.target.value })}>
-                      <option value="">{t('invoice.selectChargeType')}</option>
-                      {chargeTypes.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      <div className="ad-stack">
+        <Section flush title={t('invoice.billTo')}>
+          {clients.items.length === 0 && !clients.loading ? (
+            <EmptyState icon="building" title={t('invoice.noClients')} sub={t('invoice.noClientsSub')} action={<Button icon="plus" onClick={() => ctx.go('clients')}>{t('clients.add')}</Button>} />
+          ) : (
+            <>
+              <div className="ad-sec-body">
+                <div className="form-grid">
+                  <Field label={t('billing.thReceptor')} required>
+                    <Select value={receptorId} onChange={(e: any) => setReceptorId(e.target.value)}>
+                      <option value="">{t('invoice.selectReceptor')}</option>
+                      {clients.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </Select>
-                  </td>
-                  <td>
-                    <div style={{ position: 'relative' }}>
-                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-3)', fontSize: 13 }}>{sym}</span>
-                      <input className="input" type="number" style={{ textAlign: 'right', paddingLeft: 22 }} value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} />
-                    </div>
-                  </td>
-                  <td className="mono" style={{ textAlign: 'right', color: 'var(--text-2)', fontSize: 12.5 }}>{calc.per[i].iva ? formatMoney(calc.per[i].iva, currency) : (emitIvaOf(l.chargeTypeId) ? formatMoney(0, currency) : t('invoice.noIva'))}</td>
-                  <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>{formatMoney(calc.per[i].total, currency)}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button className="icon-btn" style={{ width: 30, height: 30, color: 'var(--st-rech-fg)' }} title={t('common.delete')} onClick={() => removeLine(i)} disabled={lines.length <= 1}><Icon name="trash" size={15} /></button>
-                  </td>
+                  </Field>
+                  <Field label={t('invoice.currency')}>
+                    <Select value={currency} onChange={(e: any) => setCurrency(e.target.value)}>
+                      {FISCAL_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </Select>
+                  </Field>
+                </div>
+              </div>
+              {receptor && (
+                <Facts>
+                  <Fact label={identLabel(t, receptor.identType)} value={receptor.identNumber} />
+                  {receptor.comercialName && <Fact label={t('clients.comercialName')} value={receptor.comercialName} />}
+                  <Fact long label={t('clients.email')} value={receptor.email} />
+                  {receptor.direction && <Fact long label={t('clients.direction')} value={receptor.direction} />}
+                  <Fact label={t('invoice.issuer')} value={emisor} />
+                </Facts>
+              )}
+            </>
+          )}
+        </Section>
+
+        <Section flush title={t('invoice.lines')} count={lines.length} sub={t('invoice.chargeTypeHint')} actions={<Button icon="plus" onClick={addLine}>{t('invoice.addLine')}</Button>}>
+          <div className="ad-list">
+            <table className="ad-table ad-table--static">
+              <thead>
+                <tr>
+                  <th>{t('invoice.description')}</th>
+                  <th style={{ width: 190 }}>{t('invoice.chargeType')}</th>
+                  <th style={{ width: 160 }} className="ad-right">{t('invoice.amount')}</th>
+                  <th className="ad-right">{t('invoice.iva')}</th>
+                  <th className="ad-right">{t('invoice.lineTotal')}</th>
+                  <th aria-label={t('common.actions')} />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Button variant="ghost" icon="plus" onClick={addLine}>{t('invoice.addLine')}</Button>
-          <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('invoice.chargeTypeHint')}</span>
-        </div>
-
-        {/* Totales */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
-          <div style={{ width: 280, fontSize: 13.5 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0' }}>
-              <span style={{ color: 'var(--text-2)' }}>{t('invoice.subtotal')}</span>
-              <span className="mono">{formatMoney(calc.subtotal, currency)}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0' }}>
-              <span style={{ color: 'var(--text-2)' }}>{t('invoice.ivaTotal')}</span>
-              <span className="mono">{formatMoney(calc.iva, currency)}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 0', marginTop: 6, borderTop: '2px solid var(--navy-800)', fontWeight: 800, fontSize: 16 }}>
-              <span>{t('invoice.total')}</span>
-              <span className="mono">{formatMoney(calc.total, currency)}</span>
-            </div>
+              </thead>
+              <tbody>
+                {lines.map((l, i) => (
+                  <tr key={i}>
+                    <td className="ad-td-main ad-td-wide" data-label={t('invoice.description')}><Input aria-label={t('invoice.description')} placeholder={t('invoice.descriptionPh')} value={l.description} onChange={(e: any) => setLine(i, { description: e.target.value })} /></td>
+                    <td data-label={t('invoice.chargeType')}>
+                      <Select aria-label={t('invoice.chargeType')} value={l.chargeTypeId} onChange={(e: any) => setLine(i, { chargeTypeId: e.target.value })}>
+                        <option value="">{t('invoice.selectChargeType')}</option>
+                        {chargeTypes.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </Select>
+                    </td>
+                    <td data-label={t('invoice.amount')}>
+                      <div className="ad-money">
+                        <span aria-hidden="true">{sym}</span>
+                        <input className="input" type="number" aria-label={t('invoice.amount')} value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} />
+                      </div>
+                    </td>
+                    <td className="ad-nowrap ad-right" data-label={t('invoice.iva')}>{calc.per[i].iva ? formatMoney(calc.per[i].iva, currency) : (emitIvaOf(l.chargeTypeId) ? formatMoney(0, currency) : t('invoice.noIva'))}</td>
+                    <td className="ad-nowrap ad-right" data-label={t('invoice.lineTotal')}><span className="ad-name">{formatMoney(calc.per[i].total, currency)}</span></td>
+                    <RowActs><RowAct danger icon="trash" label={t('common.delete')} onClick={() => removeLine(i)} disabled={lines.length <= 1} /></RowActs>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+        </Section>
+
+        <div className="ad-cols">
+          <Section title={t('invoice.note')}>
+            <Field hint={t('invoice.noteHint')}>
+              <Input aria-label={t('invoice.note')} value={note} onChange={(e: any) => setNote(e.target.value)} />
+            </Field>
+          </Section>
+          <Section flush title={t('invoice.totals')}>
+            <dl className="ad-totals">
+              <div><dt>{t('invoice.subtotal')}</dt><dd>{formatMoney(calc.subtotal, currency)}</dd></div>
+              <div><dt>{t('invoice.ivaTotal')}</dt><dd>{formatMoney(calc.iva, currency)}</dd></div>
+              <div><dt>{t('invoice.total')}</dt><dd>{formatMoney(calc.total, currency)}</dd></div>
+            </dl>
+          </Section>
         </div>
 
-        <div style={{ height: 1, background: 'var(--border)', margin: '16px 0' }} />
-        <Field label={t('invoice.note')} hint={t('invoice.noteHint')}>
-          <Input value={note} onChange={(e: any) => setNote(e.target.value)} />
-        </Field>
-
-        {clients.items.length === 0 && (
-          <div style={{ marginTop: 12 }}>
-            <EmptyState icon="building" title={t('invoice.noClients')} sub={t('invoice.noClientsSub')} action={<Button variant="ghost" icon="plus" onClick={() => ctx.go('clients')}>{t('clients.add')}</Button>} />
-          </div>
-        )}
-      </div>
-
-      {/* Acciones */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, maxWidth: 880, margin: '16px auto 0' }}>
-        <Button variant="ghost" onClick={() => ctx.go('billing')}>{t('common.cancel')}</Button>
-        <Button variant="gold" icon="send" onClick={submit} disabled={busy || !valid}>{busy ? '…' : t('invoice.emitBtn')}</Button>
+        <div className="ad-foot ad-foot--page">
+          <Button onClick={() => ctx.go('billing')}>{t('common.cancel')}</Button>
+          <Button variant="primary" icon="send" onClick={submit} disabled={busy || !valid}>{busy ? '…' : t('invoice.emitBtn')}</Button>
+        </div>
       </div>
     </div>
   );

@@ -39,7 +39,9 @@
     "saved": "Guardado",
     "logoutConfirm": "¿Seguro que querés cerrar sesión?",
     "actions": "Acciones",
-    "deleted": "Eliminado"
+    "deleted": "Eliminado",
+    "noMatches": "Nada coincide con los filtros",
+    "clearFilters": "Limpiar filtros"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -51,7 +53,27 @@
     "ticketDetail": "Detalle de la orden",
     "menu": "Menú",
     "ticketsShort": "OT",
-    "ordersShort": "Órdenes"
+    "ordersShort": "Órdenes",
+    "secServices": "Servicios",
+    "secMaintenance": "Contratos y equipos",
+    "secMaintenanceShort": "Contratos",
+    "secSettingsShort": "Ajustes",
+    "itemBilling": "Servicios por facturar",
+    "itemGti": "Conexión GTI",
+    "itemCompany": "Empresa",
+    "menuMain": "Menú principal",
+    "menuSecondary": "Menú secundario",
+    "showSecondary": "Mostrar menú secundario",
+    "collapse": "Contraer menú",
+    "resize": "Cambiar ancho del menú",
+    "resizeHint": "Arrastrá para cambiar el ancho; doble clic para restablecer",
+    "pin": "Fijar menú",
+    "searchMenu": "Buscar en el menú",
+    "clearSearch": "Limpiar búsqueda",
+    "results": "Resultados",
+    "noResults": "Sin resultados para",
+    "more": "Más",
+    "account": "Mi cuenta"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -176,7 +198,10 @@
     "deskStaff": "Personal de escritorio",
     "kindTech": "Técnico (móvil)",
     "kindDesk": "Personal de escritorio",
-    "fRolesHint": "Puede tener uno o ambos roles de escritorio."
+    "fRolesHint": "Puede tener uno o ambos roles de escritorio.",
+    "fieldStaff": "Técnicos",
+    "emptyTitle": "Aún no hay técnicos",
+    "emptySub": "Agregá al primero para asignarle órdenes."
   },
   "credentials": {
     "title": "Técnico creado correctamente",
@@ -539,7 +564,11 @@
     "uploadingAttachment": "Subiendo adjunto…",
     "notFound": "Página no encontrada",
     "notFoundSub": "La página de wiki no existe o fue eliminada.",
-    "backToList": "Volver a la wiki"
+    "backToList": "Volver a la wiki",
+    "listTitle": "Páginas",
+    "pageData": "Datos de la página",
+    "content": "Contenido",
+    "noAttachments": "Sin adjuntos. Subí fotos, videos o PDF para insertarlos en el contenido."
   },
   "inventory": {
     "nav": "Inventario",
@@ -593,7 +622,8 @@
     "histTech": "Técnico",
     "histEmpty": "Aún no hay consumos registrados (se registran al aprobar órdenes).",
     "filterAllProducts": "Todos los productos",
-    "productHistory": "Historial de este producto"
+    "productHistory": "Historial de este producto",
+    "outOfStock": "Agotado"
   },
   "materials": {
     "title": "Materiales / repuestos usados",
@@ -786,7 +816,10 @@
     "tabOrders": "Órdenes ({{n}})",
     "fTeam": "Técnicos del contrato",
     "fTeamHint": "Elegí uno o varios; el primero (dorado) es el técnico por defecto de los equipos sin asignación propia",
-    "teamPrimary": "PRINCIPAL"
+    "teamPrimary": "PRINCIPAL",
+    "listTitle": "Contratos registrados",
+    "activePl": "Activos",
+    "inactivePl": "Inactivos"
   },
   "equipment": {
     "nav": "Equipos",
@@ -852,7 +885,11 @@
     "importBtn": "Importar CSV",
     "importTitle": "Importar equipos — {{contract}}",
     "importPickContract": "Elegí el contrato destino de los equipos",
-    "editTemplate": "Editar checklist"
+    "editTemplate": "Editar checklist",
+    "listTitle": "Equipos registrados",
+    "typesList": "Catálogo de tipos",
+    "thChecklist": "Checklist",
+    "typeName": "Nombre del tipo"
   },
   "csvImport": {
     "sub": "Subí un archivo .xlsx o .csv con encabezados",
@@ -884,7 +921,9 @@
     "colSpan": "Entrada → Salida",
     "colDuration": "Duración",
     "empty": "Sin horas en el rango",
-    "emptySub": "No hay tramos de trabajo registrados para el filtro seleccionado."
+    "emptySub": "No hay tramos de trabajo registrados para el filtro seleccionado.",
+    "listTitle": "Horas trabajadas",
+    "groupBy": "Agrupar por"
   },
   "soStatus": {
     "PROGRAMADA": "Programada",
@@ -989,7 +1028,16 @@
     "editTitle": "Editar orden",
     "edited": "Orden actualizada",
     "fDuration": "Duración (minutos)",
-    "fDurationHint": "Bloquea ese espacio en la agenda del técnico"
+    "fDurationHint": "Bloquea ese espacio en la agenda del técnico",
+    "listTitle": "Órdenes registradas",
+    "orderCard": "Orden",
+    "allShort": "Todas",
+    "modeFilter": "Modalidad",
+    "noMatches": "Ninguna orden coincide con los filtros",
+    "clearFilters": "Limpiar filtros",
+    "from": "Desde",
+    "to": "Hasta",
+    "thWork": "Equipo o trabajo"
   },
   "checklist": {
     "outOfRange": "Fuera de rango",
@@ -1027,7 +1075,13 @@
     "preview": "Vista previa (como la ve el técnico)",
     "previewEmpty": "Sin ítems",
     "previewEmptySub": "Agregá ítems para ver la vista previa",
-    "typeNotFound": "Tipo de equipo no encontrado"
+    "typeNotFound": "Tipo de equipo no encontrado",
+    "section": "Sección",
+    "moveUp": "Subir ítem",
+    "moveDown": "Bajar ítem",
+    "nItems_one": "{{count}} ítem",
+    "nItems_other": "{{count}} ítems",
+    "kind": "Tipo de respuesta"
   },
   "techCal": {
     "nav": "Agenda",
@@ -1081,6 +1135,7 @@
     "alreadyDone": "Esta orden ya fue cerrada"
   },
   "publicReport": {
+    "summary": "Datos del servicio",
     "title": "Reporte de servicio",
     "sub": "Mantenimiento {{type}} — solo lectura",
     "client": "Cliente",
@@ -1150,7 +1205,11 @@
     "newInvoice": "Nueva factura",
     "bill": "Facturar",
     "billBtn": "Facturar ({{n}})",
-    "kind_all": "Todas"
+    "kind_all": "Todas",
+    "selectAll": "Seleccionar todas",
+    "selectOne": "Seleccionar {{num}}",
+    "nItems_one": "{{count}} ítem",
+    "nItems_other": "{{count}} ítems"
   },
   "publicConfirm": {
     "title": "Confirmá tu visita de mantenimiento",
@@ -1247,7 +1306,11 @@
     "title": "Calendario",
     "sub": "Visitas programadas por mes y técnico",
     "today": "Hoy",
-    "openOrder": "Abrir orden"
+    "openOrder": "Abrir orden",
+    "prev": "Mes anterior",
+    "next": "Mes siguiente",
+    "more": "+{{n}} más",
+    "less": "Ver menos"
   },
   "adminModules": {
     "title": "Administradores y módulos",
@@ -1391,7 +1454,8 @@
     "connError": "Error",
     "connUnset": "Sin configurar",
     "connDisabled": "Deshabilitada",
-    "activitySearch": "Buscar actividad por código o nombre"
+    "activitySearch": "Buscar actividad por código o nombre",
+    "hubState": "Estado de la emisión"
   },
   "clients": {
     "nav": "Clientes",
@@ -1442,7 +1506,8 @@
     "confirmImport": "Importar {{count}}",
     "rowsDetected": "{{count}} filas detectadas",
     "identType_extranjera": "Extranjera",
-    "locSelect": "Seleccionar…"
+    "locSelect": "Seleccionar…",
+    "listTitle": "Clientes registrados"
   },
   "chargeTypes": {
     "title": "Tipos de cargo",
@@ -1467,7 +1532,8 @@
     "deleteConfirm": "¿Eliminar este tipo de cargo?",
     "emptyTitle": "Sin tipos de cargo",
     "emptySub": "Definí los conceptos que vas a facturar",
-    "cabysSearch": "Buscar CABYS por código o descripción"
+    "cabysSearch": "Buscar CABYS por código o descripción",
+    "listTitle": "Conceptos facturables"
   },
   "invoice": {
     "newTitle": "Nueva factura",
@@ -1506,6 +1572,13 @@
     "viewDetail": "Ver factura",
     "currency": "Moneda",
     "needChargeType": "Cada línea necesita un tipo de cargo (define el CABYS)",
-    "chargeTypeHint": "El tipo de cargo define el código CABYS y si la línea lleva IVA."
+    "chargeTypeHint": "El tipo de cargo define el código CABYS y si la línea lleva IVA.",
+    "lines": "Líneas",
+    "document": "Documento",
+    "issuer": "Emisor",
+    "emittedAt": "Emitida",
+    "totals": "Totales",
+    "credit": "Nota de crédito",
+    "summary": "Factura electrónica"
   }
 }

@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
-import { Icon, Avatar, Button, Modal, Field, Input, Toggle, toast, CredentialsCard, confirmDialog } from '../../components/ui';
+import { Icon, Avatar, Button, EmptyState, Modal, Field, Input, Toggle, toast, CredentialsCard, confirmDialog } from '../../components/ui';
+import { ActivePill, MainCell, RowAct, RowActs, Section } from '../../components/std';
+import { fmtDay } from '../../lib/dates';
 import { PageHeader } from './AdminShell';
 import { useTenant } from '../../lib/tenant';
 import { tenantHasFeature } from '../../lib/modules';
@@ -184,131 +186,92 @@ export default function TechniciansScreen({ ctx, openCreate }: { ctx: AppCtx; op
     }
   };
 
+  const setActive = async (u: { id: string; active: boolean }) => {
+    await ctx.updateTechnician(u.id, { active: !u.active });
+    toast(u.active ? t('technicians.deactivated') : t('technicians.activated'));
+  };
+  const statusPill = (on: boolean) => <ActivePill on={on} label={on ? t('technicians.active') : t('technicians.inactive')} />;
+  const toggleOf = (u: { id: string; active: boolean; name: string }) => (
+    <Toggle on={u.active} label={`${u.active ? t('contracts.deactivate') : t('contracts.activate')} · ${u.name}`} onClick={() => setActive(u)} />
+  );
+
   return (
     <div className="fade-in">
-      <PageHeader
-        title={t('technicians.title')}
-        sub={t('technicians.sub', { active: techs.filter((x) => x.active).length, total: techs.length })}
-        action={<Button variant="primary" icon="plus" onClick={() => setModal({ tech: null })}>{t('technicians.create')}</Button>}
-      />
+      <PageHeader title={t('technicians.title')} />
 
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('technicians.colName')}</th>
-                <th>{t('technicians.colEmail')}</th>
-                <th>{t('technicians.colPhone')}</th>
-                <th>{t('technicians.colStatus')}</th>
-                <th>{t('technicians.colCreated')}</th>
-                <th style={{ textAlign: 'right' }}>{t('technicians.colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {techs.map((tech) => (
-                <tr key={tech.id}>
-                  <td>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                      <Avatar initials={tech.initials} size={32} />
-                      <span style={{ fontWeight: 600 }}>{tech.name}</span>
-                    </span>
-                  </td>
-                  <td style={{ color: 'var(--text-2)' }} className="mono-sm">{tech.email}</td>
-                  <td style={{ color: 'var(--text-2)' }}>{tech.phone || '—'}</td>
-                  <td>
-                    <span className={'badge sm ' + (tech.active ? 'bg-apro' : 'bg-cerr')}>
-                      <span className="dot" />
-                      {tech.active ? t('technicians.active') : t('technicians.inactive')}
-                    </span>
-                  </td>
-                  <td className="mono" style={{ color: 'var(--text-2)', fontSize: 12.5 }}>{(tech.createdAt || '').split(' ')[0] || '—'}</td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
-                      <button className="icon-btn" title={t('common.edit')} onClick={() => setModal({ tech })}>
-                        <Icon name="edit" size={16} />
-                      </button>
-                      {showAvail && (
-                        <button className="icon-btn" title={t('availability.manageTitle')} onClick={() => setAvailTech(tech)}>
-                          <Icon name="clock" size={16} />
-                        </button>
-                      )}
-                      <button className="icon-btn" title={t('technicians.resetPassword')} onClick={() => onResetPassword(tech)}>
-                        <Icon name="lock" size={16} />
-                      </button>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, paddingLeft: 6, borderLeft: '1px solid var(--border)' }}>
-                        <Toggle
-                          on={tech.active}
-                          onClick={async () => {
-                            await ctx.updateTechnician(tech.id, { active: !tech.active });
-                            toast(tech.active ? t('technicians.deactivated') : t('technicians.activated'));
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {staff.length > 0 && (
-        <div style={{ marginTop: 22 }}>
-          <div className="section-label" style={{ marginBottom: 10 }}>{t('technicians.deskStaff')}</div>
-          <div className="card" style={{ overflow: 'hidden' }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('technicians.colName')}</th>
-                  <th>{t('technicians.colRole')}</th>
-                  <th>{t('technicians.colEmail')}</th>
-                  <th>{t('technicians.colStatus')}</th>
-                  <th style={{ textAlign: 'right' }}>{t('technicians.colActions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {staff.map((u) => (
-                  <tr key={u.id}>
-                    <td>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                        <Avatar initials={u.initials} size={32} gold />
-                        <span style={{ fontWeight: 600 }}>{u.name}</span>
-                      </span>
-                    </td>
-                    <td>
-                      <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
-                        {(u.roles && u.roles.length ? u.roles : [u.role]).map((r) => <span key={r} className="badge sm">{t('roles.' + r)}</span>)}
-                      </span>
-                    </td>
-                    <td style={{ color: 'var(--text-2)' }} className="mono-sm">{u.email}</td>
-                    <td>
-                      <span className={'badge sm ' + (u.active ? 'bg-apro' : 'bg-cerr')}>
-                        <span className="dot" />
-                        {u.active ? t('technicians.active') : t('technicians.inactive')}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
-                        <button className="icon-btn" title={t('common.edit')} onClick={() => setModal({ tech: u })}>
-                          <Icon name="edit" size={16} />
-                        </button>
-                        <button className="icon-btn" title={t('technicians.resetPassword')} onClick={() => onResetPassword(u)}>
-                          <Icon name="lock" size={16} />
-                        </button>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, paddingLeft: 6, borderLeft: '1px solid var(--border)' }}>
-                          <Toggle on={u.active} onClick={async () => { await ctx.updateTechnician(u.id, { active: !u.active }); toast(u.active ? t('technicians.deactivated') : t('technicians.activated')); }} />
-                        </div>
-                      </div>
-                    </td>
+      <div className="ad-stack">
+        <Section
+          flush
+          title={t('technicians.fieldStaff')}
+          count={techs.length}
+          actions={<Button variant="primary" icon="plus" onClick={() => setModal({ tech: null })}>{t('technicians.create')}</Button>}
+        >
+          {techs.length === 0 ? (
+            <EmptyState icon="users" title={t('technicians.emptyTitle')} sub={t('technicians.emptySub')} />
+          ) : (
+            <div className="ad-list">
+              <table className="ad-table ad-table--static">
+                <thead>
+                  <tr>
+                    <th>{t('technicians.colName')}</th>
+                    <th>{t('technicians.colPhone')}</th>
+                    <th>{t('technicians.colCreated')}</th>
+                    <th>{t('technicians.colStatus')}</th>
+                    <th className="ad-right">{t('technicians.colActions')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                </thead>
+                <tbody>
+                  {techs.map((tech) => (
+                    <tr key={tech.id}>
+                      <MainCell lead={<Avatar initials={tech.initials} size={36} />} name={tech.name} meta={tech.email} />
+                      <td className="ad-nowrap" data-label={t('technicians.colPhone')}>{tech.phone || '—'}</td>
+                      <td className="ad-nowrap" data-label={t('technicians.colCreated')}>{fmtDay((tech.createdAt || '').split(' ')[0]) || '—'}</td>
+                      <td className="ad-td-status">{statusPill(tech.active)}</td>
+                      <RowActs>
+                        <RowAct icon="edit" label={t('common.edit')} onClick={() => setModal({ tech })} />
+                        {showAvail && <RowAct icon="clock" label={t('availability.manageTitle')} onClick={() => setAvailTech(tech)} />}
+                        <RowAct icon="lock" label={t('technicians.resetPassword')} onClick={() => onResetPassword(tech)} />
+                        {toggleOf(tech)}
+                      </RowActs>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Section>
+
+        {staff.length > 0 && (
+          <Section flush title={t('technicians.deskStaff')} count={staff.length}>
+            <div className="ad-list">
+              <table className="ad-table ad-table--static">
+                <thead>
+                  <tr>
+                    <th>{t('technicians.colName')}</th>
+                    <th>{t('technicians.colRole')}</th>
+                    <th>{t('technicians.colStatus')}</th>
+                    <th className="ad-right">{t('technicians.colActions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {staff.map((u) => (
+                    <tr key={u.id}>
+                      <MainCell lead={<Avatar initials={u.initials} size={36} gold />} name={u.name} meta={u.email} />
+                      <td data-label={t('technicians.colRole')}>{(u.roles && u.roles.length ? u.roles : [u.role]).map((r) => t('roles.' + r)).join(', ')}</td>
+                      <td className="ad-td-status">{statusPill(u.active)}</td>
+                      <RowActs>
+                        <RowAct icon="edit" label={t('common.edit')} onClick={() => setModal({ tech: u })} />
+                        <RowAct icon="lock" label={t('technicians.resetPassword')} onClick={() => onResetPassword(u)} />
+                        {toggleOf(u)}
+                      </RowActs>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+        )}
+      </div>
 
       <TechFormModal open={!!modal} tech={modal?.tech} onClose={() => setModal(null)} onSave={onSave} />
 

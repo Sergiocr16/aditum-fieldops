@@ -1,17 +1,29 @@
 /* © 2026 Aditum — Aditum FieldOps — Contract create/edit form (admin) */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Avatar, Button, Field, Input, Select, Textarea, toast } from '../../components/ui';
+import { Avatar, Button, EmptyState, Field, Input, Select, Textarea, toast } from '../../components/ui';
+import { ListSkeleton, Section } from '../../components/std';
 import { PageHeader } from './AdminShell';
 import { useContracts, PERIODICITY_OPTIONS } from '../../lib/contracts';
 import { perLabel } from './Contracts';
 import type { AppCtx } from '../../lib/ctx';
+import type { Contract } from '../../lib/types';
 
+/** En edición espera a que cargue el contrato antes de montar el formulario: el estado se
+    inicializa una sola vez y, sin esto, abría vacío. */
 export default function ContractForm({ ctx, mode, id }: { ctx: AppCtx; mode: string; id?: string }) {
   const { t } = useTranslation();
-  const { contracts, addContract, updateContract } = useContracts();
+  const store = useContracts();
   const editing = mode === 'edit';
-  const existing = editing ? contracts.find((c) => c.id === id) : null;
+  const existing = editing ? store.contracts.find((c) => c.id === id) || null : null;
+  if (editing && !existing) return store.loading ? <ListSkeleton /> : <EmptyState icon="file" title={t('contracts.notFound')} sub="" />;
+  return <ContractFormBody key={existing?.id || 'new'} ctx={ctx} existing={existing} store={store} />;
+}
+
+function ContractFormBody({ ctx, existing, store }: { ctx: AppCtx; existing: Contract | null; store: ReturnType<typeof useContracts> }) {
+  const { t } = useTranslation();
+  const { addContract, updateContract } = store;
+  const editing = !!existing;
 
   const [f, setF] = useState<any>(() => ({
     licitacionNum: existing?.licitacionNum || '',
@@ -67,15 +79,15 @@ export default function ContractForm({ ctx, mode, id }: { ctx: AppCtx; mode: str
   };
 
   return (
-    <div className="fade-in" >
+    <div className="fade-in">
       <PageHeader
         title={editing ? t('contracts.editTitle') : t('contracts.newTitle')}
-        sub={editing ? existing?.num : t('contracts.newSub')}
+        sub={editing ? existing?.num : undefined}
         back={() => ctx.back()}
       />
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div className="section-label" style={{ marginBottom: 14 }}>{t('contracts.secContract')}</div>
+      <div className="ad-stack">
+      <Section title={t('contracts.secContract')}>
         <div className="form-grid">
           <Field label={t('contracts.fLicitacion')} required hint={t('contracts.fLicitacionHint')}>
             <Input placeholder="2025LD-000021-0001102202" value={f.licitacionNum} onChange={(e: any) => set('licitacionNum', e.target.value)} />
@@ -102,9 +114,9 @@ export default function ContractForm({ ctx, mode, id }: { ctx: AppCtx; mode: str
           <Field label={t('contracts.fNotice')} hint={t('contracts.fNoticeHint')}>
             <Input type="number" min={0} max={30} placeholder="3" value={f.noticeDaysBefore} onChange={(e: any) => set('noticeDaysBefore', e.target.value)} />
           </Field>
-          <div style={{ gridColumn: '1 / -1' }}>
+          <div className="ad-form-wide">
             <Field label={t('contracts.fTeam')} hint={t('contracts.fTeamHint')}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="ad-chips">
                 {ctx.db.technicians.filter((x) => x.active).map((x) => {
                   const idx = f.techIds.indexOf(x.id);
                   const selected = idx >= 0;
@@ -113,17 +125,12 @@ export default function ContractForm({ ctx, mode, id }: { ctx: AppCtx; mode: str
                       key={x.id}
                       type="button"
                       onClick={() => set('techIds', selected ? f.techIds.filter((id: string) => id !== x.id) : [...f.techIds, x.id])}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px 7px 8px',
-                        borderRadius: 99, cursor: 'pointer', fontSize: 13, fontWeight: 600,
-                        border: '1.5px solid ' + (selected ? 'var(--navy-800)' : 'var(--border)'),
-                        background: selected ? 'var(--navy-800)' : 'var(--surface)',
-                        color: selected ? '#fff' : 'var(--text-2)',
-                      }}
+                      className="ad-chip"
+                      aria-pressed={selected}
                     >
                       <Avatar initials={x.initials} size={24} gold={idx === 0} />
                       {x.name.split(' ')[0]}
-                      {idx === 0 && <span style={{ fontSize: 10.5, color: 'var(--gold)', fontWeight: 700 }}>{t('contracts.teamPrimary')}</span>}
+                      {idx === 0 && <small>{t('contracts.teamPrimary')}</small>}
                     </button>
                   );
                 })}
@@ -131,10 +138,10 @@ export default function ContractForm({ ctx, mode, id }: { ctx: AppCtx; mode: str
             </Field>
           </div>
         </div>
-      </div>
+      </Section>
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div className="section-label" style={{ marginBottom: 14 }}>{t('contracts.secClient')}</div>
+      <Section title={t('contracts.secClient')}>
+        <div className="ad-form">
         <div className="form-grid">
           <Field label={t('contracts.fClient')} required>
             <Input placeholder="CCSS — Hospital San Juan de Dios" value={f.clientName} onChange={(e: any) => set('clientName', e.target.value)} />
@@ -149,11 +156,13 @@ export default function ContractForm({ ctx, mode, id }: { ctx: AppCtx; mode: str
         <Field label={t('contracts.fNotes')}>
           <Textarea rows={3} value={f.notes} onChange={(e: any) => set('notes', e.target.value)} />
         </Field>
-      </div>
+        </div>
+      </Section>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+      <div className="ad-foot ad-foot--page">
         <Button variant="ghost" onClick={() => ctx.back()}>{t('common.cancel')}</Button>
-        <Button onClick={save} disabled={busy}>{busy ? '…' : editing ? t('common.saveChanges') : t('contracts.createBtn')}</Button>
+        <Button variant="primary" onClick={save} disabled={busy}>{busy ? '…' : editing ? t('common.saveChanges') : t('contracts.createBtn')}</Button>
+      </div>
       </div>
     </div>
   );

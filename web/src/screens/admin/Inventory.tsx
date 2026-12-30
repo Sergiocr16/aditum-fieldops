@@ -2,9 +2,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
-import { Icon, Button, Input, Field, Modal, EmptyState, toast, confirmDialog } from '../../components/ui';
+import { Icon, Button, Input, Field, Modal, Select, EmptyState, toast, confirmDialog } from '../../components/ui';
+import { ListSkeleton, MainCell, NoMatches, RowAct, RowActs, Section, Segmented, SetRow, rowOpen } from '../../components/std';
 import { PageHeader } from './AdminShell';
 import { useInventory } from '../../lib/inventory';
+import { fmtDay } from '../../lib/dates';
 import type { AppCtx } from '../../lib/ctx';
 import type { InventoryItem } from '../../lib/types';
 
@@ -86,165 +88,148 @@ export default function Inventory({ ctx }: { ctx: AppCtx }) {
     setEdit(null);
   };
 
+  const removeItem = async (i: InventoryItem) => {
+    if (await confirmDialog({ title: t('common.delete'), message: t('inventory.deleteConfirm'), tone: 'danger', confirmLabel: t('common.delete'), confirmIcon: 'trash' })) {
+      inv.deleteItem(i.id);
+      toast(t('inventory.deleted'));
+    }
+  };
+
   return (
     <div className="fade-in">
-      <PageHeader
-        title={t('inventory.title')}
-        sub={t('inventory.subtitle')}
-        action={
-          <>
-            <Button variant="ghost" icon="download" onClick={downloadTemplate}>{t('inventory.downloadTemplate')}</Button>
-            <Button variant="ghost" icon="upload" onClick={() => fileRef.current?.click()}>{t('inventory.import')}</Button>
-            <Button variant="primary" icon="plus" onClick={() => setEdit({ quantity: 0, minQty: 0 })}>{t('inventory.addProduct')}</Button>
-            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={onFile} />
-          </>
-        }
-      />
+      <PageHeader title={t('inventory.title')} />
+      <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={onFile} />
 
-      {/* Recomendación de compra */}
-      <div className="card card-pad" style={{ marginBottom: 16, borderColor: low.length ? '#f3cccc' : 'var(--border)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: low.length ? 12 : 0 }}>
-          <span style={{ color: low.length ? 'var(--st-rech-fg)' : 'var(--st-apro-fg)', display: 'flex' }}>
-            <Icon name={low.length ? 'alert' : 'checkCircle'} size={18} />
-          </span>
-          <span style={{ fontWeight: 700, fontSize: 15 }}>{t('inventory.restockTitle')}</span>
-        </div>
-        {low.length === 0 ? (
-          <div style={{ fontSize: 13.5, color: 'var(--text-2)' }}>{t('inventory.restockOk')}</div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {low.map((i) => (
-              <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderBottom: '1px solid var(--border)', paddingBottom: 8 }}>
-                <span style={{ fontWeight: 600, fontSize: 14, flex: '1 1 160px' }}>{i.name}</span>
-                <span style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{t('inventory.available')}: <b style={{ color: i.quantity === 0 ? 'var(--st-rech-fg)' : 'var(--text)' }}>{i.quantity}</b></span>
-                <span style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{t('inventory.min')}: <b>{i.minQty}</b></span>
-                <span className="tag">{t('inventory.needed')}: {Math.max(0, i.minQty - i.quantity)}</span>
-                {i.purchaseLink ? (
-                  <a href={i.purchaseLink} target="_blank" rel="noreferrer" className="btn btn-gold btn-sm" style={{ textDecoration: 'none' }}>
-                    <Icon name="external" size={14} />{t('inventory.buy')}
-                  </a>
-                ) : null}
-              </div>
-            ))}
-          </div>
+      <div className="ad-stack">
+        {/* Recomendación de compra */}
+        {!inv.loading && inv.items.length > 0 && (
+          <Section title={t('inventory.restockTitle')} count={low.length || undefined}>
+            {low.length === 0 ? (
+              <div className="ad-inline"><Icon name="checkCircle" size={18} style={{ color: 'var(--st-apro-fg)' }} /><span>{t('inventory.restockOk')}</span></div>
+            ) : (
+              <ul className="ad-set">
+                {low.map((i) => (
+                  <SetRow
+                    key={i.id}
+                    lead={<span className={'ad-tile ' + (i.quantity <= 0 ? 'ad-tile--alert' : 'ad-tile--warn')} aria-hidden="true"><Icon name="alert" size={18} /></span>}
+                    title={i.name}
+                    sub={`${i.quantity <= 0 ? t('inventory.outOfStock') : `${t('inventory.available')}: ${i.quantity}`} · ${t('inventory.min')}: ${i.minQty} · ${t('inventory.needed')}: ${Math.max(0, i.minQty - i.quantity)}`}
+                  >
+                    {i.purchaseLink && <a href={i.purchaseLink} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}><Icon name="external" size={15} />{t('inventory.buy')}</a>}
+                  </SetRow>
+                ))}
+              </ul>
+            )}
+          </Section>
         )}
-      </div>
 
-      {/* Tabs */}
-      <div className="seg" role="tablist" style={{ marginBottom: 14 }}>
-        {(['products', 'history'] as const).map((tb) => (
-          <button key={tb} role="tab" aria-selected={tab === tb} onClick={() => setTab(tb)} className={tab === tb ? 'on' : ''}>
-            {tb === 'products' ? t('inventory.tabProducts') : t('inventory.tabHistory')}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'products' ? (
-        <>
-          <div className="card" style={{ padding: '12px 14px', marginBottom: 14 }}>
-            <div style={{ maxWidth: 320 }}>
-              <Input icon="search" placeholder={t('inventory.search')} value={q} onChange={(e: any) => setQ(e.target.value)} />
-            </div>
+        <Section
+          flush
+          title={tab === 'products' ? t('inventory.tabProducts') : t('inventory.tabHistory')}
+          count={inv.loading ? undefined : tab === 'products' ? rows.length : movements.length}
+          actions={tab === 'products' && (
+            <>
+              <Button icon="download" onClick={downloadTemplate}>{t('inventory.downloadTemplate')}</Button>
+              <Button icon="upload" onClick={() => fileRef.current?.click()}>{t('inventory.import')}</Button>
+              <Button variant="primary" icon="plus" onClick={() => setEdit({ quantity: 0, minQty: 0 })}>{t('inventory.addProduct')}</Button>
+            </>
+          )}
+        >
+          <div className="ad-toolbar">
+            <Segmented
+              label={t('inventory.title')}
+              value={tab}
+              onChange={setTab}
+              options={[{ key: 'products', label: t('inventory.tabProducts') }, { key: 'history', label: t('inventory.tabHistory') }]}
+            />
+            {tab === 'products' ? (
+              <div className="ad-grow">
+                <Input icon="search" aria-label={t('inventory.search')} placeholder={t('inventory.search')} value={q} onChange={(e: any) => setQ(e.target.value)} />
+              </div>
+            ) : (
+              <div className="ad-pick">
+                <Select aria-label={t('inventory.histProduct')} value={histProduct} onChange={(e: any) => setHistProduct(e.target.value)}>
+                  <option value="">{t('inventory.filterAllProducts')}</option>
+                  {inv.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                </Select>
+              </div>
+            )}
           </div>
-          <div className="card" style={{ overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
-              <table className="data-table">
+
+          {inv.loading ? (
+            <ListSkeleton />
+          ) : tab === 'products' ? (
+            inv.items.length === 0 ? (
+              <EmptyState icon="box" title={t('inventory.emptyTitle')} sub={t('inventory.emptySub')} />
+            ) : rows.length === 0 ? (
+              <NoMatches onClear={() => setQ('')} />
+            ) : (
+              <div className="ad-list">
+                <table className="ad-table">
+                  <thead>
+                    <tr>
+                      <th>{t('inventory.name')}</th>
+                      <th>{t('inventory.quantity')}</th>
+                      <th>{t('inventory.minQty')}</th>
+                      <th className="ad-right">{t('inventory.actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((i) => {
+                      const lowItem = i.minQty > 0 && i.quantity <= i.minQty;
+                      return (
+                        <tr key={i.id} {...rowOpen(() => setEdit({ ...i }))}>
+                          <MainCell icon="box" name={i.name} meta={i.description} />
+                          <td className="ad-nowrap" data-label={t('inventory.quantity')}>
+                            {lowItem ? <span className={'badge sm ' + (i.quantity <= 0 ? 'bg-rech' : 'bg-proc')}><span className="dot" />{i.quantity}</span> : i.quantity}
+                          </td>
+                          <td className="ad-nowrap" data-label={t('inventory.minQty')}>{i.minQty || '—'}</td>
+                          <RowActs>
+                            {i.purchaseLink && <RowAct icon="external" label={t('inventory.link')} onClick={() => window.open(i.purchaseLink, '_blank', 'noopener,noreferrer')} />}
+                            <RowAct icon="edit" label={t('common.edit')} onClick={() => setEdit({ ...i })} />
+                            <RowAct danger icon="trash" label={t('common.delete')} onClick={() => removeItem(i)} />
+                          </RowActs>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )
+          ) : movements.length === 0 ? (
+            histProduct && inv.movements.length > 0
+              ? <NoMatches onClear={() => setHistProduct('')} />
+              : <EmptyState icon="clock" title={t('inventory.tabHistory')} sub={t('inventory.histEmpty')} />
+          ) : (
+            <div className="ad-list">
+              <table className="ad-table">
                 <thead>
                   <tr>
-                    <th>{t('inventory.name')}</th>
-                    <th>{t('inventory.quantity')}</th>
-                    <th>{t('inventory.minQty')}</th>
-                    <th>{t('inventory.link')}</th>
-                    <th>{t('inventory.description')}</th>
-                    <th style={{ textAlign: 'right' }}>{t('inventory.actions')}</th>
+                    <th>{t('inventory.histProduct')}</th>
+                    <th>{t('inventory.histQty')}</th>
+                    <th>{t('inventory.histDate')}</th>
+                    <th>{t('inventory.histTicket')}</th>
+                    <th>{t('inventory.histLocation')}</th>
+                    <th>{t('inventory.histTech')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.length === 0 ? (
-                    <tr>
-                      <td colSpan={6}>
-                        <EmptyState icon="box" title={t('inventory.emptyTitle')} sub={t('inventory.emptySub')} />
-                      </td>
+                  {movements.map((m) => (
+                    <tr key={m.id} {...rowOpen(() => ctx.go('soDetail', { id: m.ticketId }))}>
+                      <MainCell icon="box" name={m.productName} />
+                      <td className="ad-nowrap" data-label={t('inventory.histQty')}>-{m.qty}</td>
+                      <td className="ad-nowrap" data-label={t('inventory.histDate')}>{fmtDay(m.at) || '—'}</td>
+                      <td className="ad-nowrap" data-label={t('inventory.histTicket')}><span className="ad-name">{m.ticketNum}</span></td>
+                      <td data-label={t('inventory.histLocation')}>{[m.client, m.site].filter(Boolean).join(' · ') || '—'}</td>
+                      <td data-label={t('inventory.histTech')}>{m.techName || '—'}</td>
                     </tr>
-                  ) : (
-                    rows.map((i) => {
-                      const lowItem = i.minQty > 0 && i.quantity <= i.minQty;
-                      return (
-                        <tr key={i.id} style={{ cursor: 'pointer' }} onClick={() => setEdit({ ...i })}>
-                          <td style={{ fontWeight: 600 }}>{i.name}</td>
-                          <td><span style={{ color: lowItem ? 'var(--st-rech-fg)' : 'var(--text)', fontWeight: 600 }}>{i.quantity}</span></td>
-                          <td style={{ color: 'var(--text-2)' }}>{i.minQty || '—'}</td>
-                          <td onClick={(e) => e.stopPropagation()}>
-                            {i.purchaseLink ? <a href={i.purchaseLink} target="_blank" rel="noreferrer" style={{ color: 'var(--navy-700)', fontWeight: 600 }}><Icon name="external" size={15} /></a> : '—'}
-                          </td>
-                          <td style={{ color: 'var(--text-2)', maxWidth: 240 }}><div className="truncate">{i.description || '—'}</div></td>
-                          <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'right' }}>
-                            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                              <button className="icon-btn" title={t('common.edit')} onClick={() => setEdit({ ...i })}><Icon name="edit" size={16} /></button>
-                              <button className="icon-btn" style={{ color: 'var(--st-rech-fg)' }} title={t('common.delete')} onClick={async () => { if (await confirmDialog({ title: t('common.delete'), message: t('inventory.deleteConfirm'), tone: 'danger', confirmLabel: t('common.delete'), confirmIcon: 'trash' })) { inv.deleteItem(i.id); toast(t('inventory.deleted')); } }}><Icon name="trash" size={16} /></button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
+                  ))}
                 </tbody>
               </table>
             </div>
-          </div>
-        </>
-      ) : (
-        <div className="card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
-            <div style={{ position: 'relative', maxWidth: 280 }}>
-              <select value={histProduct} onChange={(e) => setHistProduct(e.target.value)} className="filter-select" style={{ appearance: 'none', width: '100%' }}>
-                <option value="">{t('inventory.filterAllProducts')}</option>
-                {inv.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-              </select>
-              <span style={{ position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-3)' }}><Icon name="chevronDown" size={15} /></span>
-            </div>
-          </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t('inventory.histDate')}</th>
-                  <th>{t('inventory.histProduct')}</th>
-                  <th>{t('inventory.histQty')}</th>
-                  <th>{t('inventory.histTicket')}</th>
-                  <th>{t('inventory.histLocation')}</th>
-                  <th>{t('inventory.histTech')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {movements.length === 0 ? (
-                  <tr><td colSpan={6}><EmptyState icon="clock" title={t('inventory.tabHistory')} sub={t('inventory.histEmpty')} /></td></tr>
-                ) : (
-                  movements.map((m) => (
-                    <tr key={m.id}>
-                      <td className="mono" style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{m.at}</td>
-                      <td style={{ fontWeight: 600 }}>{m.productName}</td>
-                      <td><span className="tag">-{m.qty}</span></td>
-                      <td>
-                        <button
-                          className="mono"
-                          onClick={() => ctx.go('soDetail', { id: m.ticketId })}
-                          style={{ border: 'none', background: 'transparent', color: 'var(--navy-700)', fontWeight: 600, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                        >
-                          {m.ticketNum}
-                          <Icon name="external" size={13} />
-                        </button>
-                      </td>
-                      <td style={{ color: 'var(--text-2)' }}>{[m.client, m.site].filter(Boolean).join(' · ') || '—'}</td>
-                      <td style={{ color: 'var(--text-2)' }}>{m.techName || '—'}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+          )}
+        </Section>
+      </div>
 
       {/* Modal crear/editar */}
       <Modal
@@ -279,10 +264,10 @@ export default function Inventory({ ctx }: { ctx: AppCtx }) {
                 {inv.movements.filter((m) => m.productId === edit.id).slice(0, 6).map((m) => (
                   <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, padding: '5px 0', borderBottom: '1px solid var(--border)' }}>
                     <span style={{ color: 'var(--text-2)' }}>
-                      <button onClick={() => { setEdit(null); ctx.go('soDetail', { id: m.ticketId }); }} className="mono" style={{ border: 'none', background: 'transparent', color: 'var(--navy-700)', fontWeight: 600, cursor: 'pointer', padding: 0 }}>{m.ticketNum}</button>
+                      <button type="button" className="ad-link" onClick={() => { setEdit(null); ctx.go('soDetail', { id: m.ticketId }); }}>{m.ticketNum}</button>
                       {' · '}{[m.client, m.site].filter(Boolean).join(' · ')}
                     </span>
-                    <span><b>-{m.qty}</b> <span className="mono" style={{ color: 'var(--text-3)' }}>{(m.at || '').split(' ')[0]}</span></span>
+                    <span><b>-{m.qty}</b> {fmtDay((m.at || '').split(' ')[0])}</span>
                   </div>
                 ))}
                 {inv.movements.filter((m) => m.productId === edit.id).length === 0 && <div style={{ fontSize: 12.5, color: 'var(--text-3)' }}>—</div>}

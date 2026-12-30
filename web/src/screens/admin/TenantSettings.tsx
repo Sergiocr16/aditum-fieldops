@@ -5,7 +5,9 @@ import { onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../lib/firebase';
 import { useTenant } from '../../lib/tenant';
-import { Icon, Button, Field, Input, toast } from '../../components/ui';
+import { Button, Field, Input, toast } from '../../components/ui';
+import { ConnPill, Section, Segmented } from '../../components/std';
+import { fmtDay } from '../../lib/dates';
 import { PageHeader } from './AdminShell';
 import AdminModules from './AdminModules';
 import TenantFeatures from './TenantFeatures';
@@ -94,81 +96,58 @@ export default function TenantSettings({ ctx }: { ctx: AppCtx }) {
   };
 
   const status = tenant?.smtpStatus || 'unset';
-  const statusColor = status === 'verified' ? 'var(--st-apro-fg)' : status === 'error' ? 'var(--st-rech-fg)' : 'var(--text-3)';
 
   return (
-    <div className="fade-in" >
-      <PageHeader title={t('tenantSettings.title')} sub={t('tenantSettings.sub')} />
+    <div className="fade-in">
+      <PageHeader title={t('tenantSettings.title')} />
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div className="section-label" style={{ marginBottom: 6 }}>{t('tenantSettings.langSection')}</div>
-        <p style={{ fontSize: 13, color: 'var(--text-2)', margin: '0 0 14px', lineHeight: 1.5 }}>{t('tenantSettings.langIntro')}</p>
-        <div style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
-          {(['es', 'en'] as const).map((l) => (
-            <button
-              key={l}
-              onClick={() => langBusy ? null : setTenantLang(l)}
-              style={{ border: 'none', padding: '9px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer', background: curLang === l ? 'var(--navy-800)' : '#fff', color: curLang === l ? '#fff' : 'var(--text-2)' }}
-            >
-              {l === 'es' ? 'Español' : 'English'}
-            </button>
-          ))}
-        </div>
-      </div>
+      <div className="ad-stack">
+        <Section title={t('tenantSettings.langSection')}>
+          <p className="ad-intro">{t('tenantSettings.langIntro')}</p>
+          <Segmented
+            label={t('tenantSettings.langSection')}
+            value={curLang}
+            onChange={(l) => { if (!langBusy) setTenantLang(l); }}
+            options={[{ key: 'es', label: 'Español' }, { key: 'en', label: 'English' }]}
+          />
+        </Section>
 
-      {tenant?.whiteLabel === true && <BrandingSettings />}
+        {tenant?.whiteLabel === true && <BrandingSettings />}
 
-      <div style={{ marginBottom: 16 }}>
         <TenantFeatures />
-      </div>
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <div className="section-label">{t('tenantSettings.smtpSection')}</div>
-          <span className="badge" style={{ color: statusColor, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name={status === 'verified' ? 'checkCircle' : status === 'error' ? 'xCircle' : 'clock'} size={14} />
-            {t('tenantSettings.status_' + status)}
-          </span>
-        </div>
-        <p style={{ fontSize: 13, color: 'var(--text-2)', margin: '0 0 16px', lineHeight: 1.5 }}>{t('tenantSettings.smtpIntro')}</p>
-        <div className="form-grid">
-          <Field label={t('tenantSettings.fUser')} required hint={t('tenantSettings.fUserHint')}>
-            <Input type="email" placeholder="service@cliente.com" value={user} onChange={(e: any) => setUser(e.target.value)} />
-          </Field>
-          <Field label={t('tenantSettings.fFromName')} hint={t('tenantSettings.fFromNameHint')}>
-            <Input placeholder={tenant?.branding?.appName || 'Aditum Service'} value={fromName} onChange={(e: any) => setFromName(e.target.value)} />
-          </Field>
-          <div style={{ gridColumn: '1 / -1' }}>
-            <Field label={t('tenantSettings.fPass')} required={!hasPass} hint={hasPass ? t('tenantSettings.fPassKeep') : t('tenantSettings.fPassHint')}>
-              <Input type="password" placeholder={hasPass ? '••••••••••••••••' : 'abcd efgh ijkl mnop'} value={password} onChange={(e: any) => setPassword(e.target.value)} autoComplete="new-password" />
+        <Section title={t('tenantSettings.smtpSection')} actions={<ConnPill status={status} label={t('tenantSettings.status_' + status)} />}>
+          <p className="ad-intro">{t('tenantSettings.smtpIntro')}</p>
+          <div className="form-grid">
+            <Field label={t('tenantSettings.fUser')} required hint={t('tenantSettings.fUserHint')}>
+              <Input type="email" placeholder="service@cliente.com" value={user} onChange={(e: any) => setUser(e.target.value)} />
             </Field>
+            <Field label={t('tenantSettings.fFromName')} hint={t('tenantSettings.fFromNameHint')}>
+              <Input placeholder={tenant?.branding?.appName || 'Aditum Service'} value={fromName} onChange={(e: any) => setFromName(e.target.value)} />
+            </Field>
+            <div className="ad-form-wide">
+              <Field label={t('tenantSettings.fPass')} required={!hasPass} hint={hasPass ? t('tenantSettings.fPassKeep') : t('tenantSettings.fPassHint')}>
+                <Input type="password" placeholder={hasPass ? '••••••••••••••••' : 'abcd efgh ijkl mnop'} value={password} onChange={(e: any) => setPassword(e.target.value)} autoComplete="new-password" />
+              </Field>
+            </div>
           </div>
-        </div>
-        {meta?.lastError && (
-          <div style={{ marginTop: 12, background: 'var(--st-rech-bg)', color: 'var(--st-rech-fg)', borderRadius: 10, padding: '10px 12px', fontSize: 12.5 }}>
-            {t('tenantSettings.lastError')}: {meta.lastError}
+          {meta?.lastError && <div className="ad-alert">{t('tenantSettings.lastError')}: {meta.lastError}</div>}
+          <div className="ad-foot">
+            <Button variant="primary" onClick={save} disabled={saving}>{saving ? '…' : t('common.save')}</Button>
           </div>
-        )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
-          <Button onClick={save} disabled={saving}>{saving ? '…' : t('common.save')}</Button>
-        </div>
-      </div>
+        </Section>
 
-      <div className="card card-pad">
-        <div className="section-label" style={{ marginBottom: 10 }}>{t('tenantSettings.testSection')}</div>
-        <p style={{ fontSize: 13, color: 'var(--text-2)', margin: '0 0 12px' }}>{t('tenantSettings.testIntro')}</p>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div style={{ flex: 1 }}>
-            <Input type="email" placeholder={ctx.admin.email} value={testTo} onChange={(e: any) => setTestTo(e.target.value)} />
+        <Section title={t('tenantSettings.testSection')}>
+          <p className="ad-intro">{t('tenantSettings.testIntro')}</p>
+          <div className="ad-inline">
+            <div className="ad-grow">
+              <Input type="email" aria-label={t('tenantSettings.testSection')} placeholder={ctx.admin.email} value={testTo} onChange={(e: any) => setTestTo(e.target.value)} />
+            </div>
+            <Button className="btn btn-ghost ad-soft" icon="send" onClick={test} disabled={testing}>{testing ? '…' : t('tenantSettings.sendTest')}</Button>
           </div>
-          <Button variant="ghost" icon="send" onClick={test} disabled={testing}>{testing ? '…' : t('tenantSettings.sendTest')}</Button>
-        </div>
-        {meta?.lastTestAt && (
-          <p style={{ fontSize: 12, color: 'var(--text-3)', margin: '10px 0 0' }} className="mono">{t('tenantSettings.lastTest')}: {meta.lastTestAt}</p>
-        )}
-      </div>
+          {meta?.lastTestAt && <p className="ad-foot-note">{t('tenantSettings.lastTest')}: {fmtDay(meta.lastTestAt)}</p>}
+        </Section>
 
-      <div style={{ marginTop: 16 }}>
         <AdminModules />
       </div>
     </div>

@@ -50,25 +50,15 @@ export function TechShell({ ctx, active, children }: { ctx: AppCtx; active: Tech
       {/* Cuerpo de la pantalla (chips + lista) */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>{children}</div>
 
-      {/* Barra inferior: destinos primarios */}
-      <nav style={{ flex: 'none', display: 'flex', background: 'var(--navy-900)', borderTop: '1px solid rgba(255,255,255,.08)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {/* Barra inferior: destinos primarios (misma barra del menú de Aditum App) */}
+      <nav className="an-tabbar an-tabbar--tech" aria-label={t('nav.menuMain')} style={{ gridTemplateColumns: `repeat(${tabs.length},1fr)` }}>
         {tabs.map((tb) => {
           const on = tb.key === active;
           return (
-            <button
-              key={tb.key}
-              onClick={() => !on && ctx.go(tb.route)}
-              style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '9px 4px 10px', border: 'none', background: 'transparent', cursor: 'pointer', color: on ? 'var(--gold)' : 'rgba(255,255,255,.55)' }}
-            >
-              <span style={{ position: 'relative', display: 'flex' }}>
-                <Icon name={tb.icon} size={21} />
-                {tb.badge > 0 && (
-                  <span style={{ position: 'absolute', top: -5, right: -9, minWidth: 16, height: 16, padding: '0 4px', borderRadius: 99, background: 'var(--gold)', color: 'var(--navy-900)', fontSize: 10.5, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--navy-900)' }}>
-                    {tb.badge > 9 ? '9+' : tb.badge}
-                  </span>
-                )}
-              </span>
-              <span style={{ fontSize: 10.5, fontWeight: on ? 700 : 500 }}>{tb.label}</span>
+            <button key={tb.key} type="button" className={'an-tb' + (on ? ' an-on' : '')} aria-current={on ? 'page' : undefined} onClick={() => !on && ctx.go(tb.route)}>
+              <Icon name={tb.icon} size={22} stroke={1.5} />
+              <span>{tb.label}</span>
+              {tb.badge > 0 && <i className="an-tb-badge">{tb.badge > 9 ? '9+' : tb.badge}</i>}
             </button>
           );
         })}
