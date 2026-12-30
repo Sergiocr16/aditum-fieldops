@@ -31,6 +31,7 @@ export const ICONS: Record<string, string> = {
   link:
     'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
   chevronDown: 'M6 9l6 6 6-6',
+  chevronUp: 'M18 15l-6-6-6 6',
   chevronRight: 'M9 18l6-6-6-6',
   chevronLeft: 'M15 18l-6-6 6-6',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
@@ -216,6 +217,7 @@ export function Button({ variant = 'ghost', size, icon, iconRight, block, childr
 
 /* ---------------- Modal ---------------- */
 export function Modal({ open, onClose, title, sub, children, footer, width = 520, tone }: any) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!open) return;
     const h = (e: KeyboardEvent) => {
@@ -278,7 +280,7 @@ export function Modal({ open, onClose, title, sub, children, footer, width = 520
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{title}</h3>
               {sub && <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'var(--text-2)', lineHeight: 1.45 }}>{sub}</p>}
             </div>
-            <button className="btn-quiet" onClick={onClose} style={{ border: 'none', background: 'transparent', padding: 6, borderRadius: 8, color: 'var(--text-3)' }}>
+            <button type="button" className="btn-quiet" aria-label={t('common.close')} title={t('common.close')} onClick={onClose} style={{ border: 'none', background: 'transparent', padding: 6, borderRadius: 8, color: 'var(--text-3)' }}>
               <Icon name="x" size={18} />
             </button>
           </div>
@@ -435,8 +437,8 @@ export function Select({ children, ...rest }: any) {
     </div>
   );
 }
-export function Toggle({ on, onClick }: any) {
-  return <button className={'toggle' + (on ? ' on' : '')} onClick={onClick} aria-pressed={on} />;
+export function Toggle({ on, onClick, label }: any) {
+  return <button type="button" className={'toggle' + (on ? ' on' : '')} onClick={onClick} aria-pressed={on} aria-label={label} title={label} />;
 }
 
 /* ---------------- SearchSelect (combobox con búsqueda, para catálogos grandes) ---------------- */

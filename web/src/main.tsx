@@ -5,6 +5,8 @@ import { BrowserRouter } from 'react-router-dom';
 import './i18n';
 import './styles/tokens.css';
 import './styles/layout.css';
+import './styles/aditum-nav.css';
+import './styles/aditum-std.css';
 import { AuthProvider } from './lib/auth';
 import { TenantProvider } from './lib/tenant';
 import { DataProvider } from './lib/store';

@@ -1,8 +1,10 @@
 /* © 2026 Aditum — Aditum FieldOps — Checklist template builder (per equipment type, versioned) */
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Button, Field, Input, Select, Toggle, EmptyState, toast } from '../../components/ui';
+import { Button, Input, Select, Toggle, EmptyState, toast } from '../../components/ui';
 import DynamicChecklist from '../../components/DynamicChecklist';
+import { ListSkeleton, RowAct, Section, SetRow } from '../../components/std';
+import { fmtDay } from '../../lib/dates';
 import { PageHeader } from './AdminShell';
 import { useEquipment } from '../../lib/equipment';
 import { useTemplates } from '../../lib/templates';
@@ -112,7 +114,17 @@ export default function TemplateEditor({ ctx, typeId }: { ctx: AppCtx; typeId: s
     }
   };
 
-  if (!type) return <EmptyState icon="wrench" title={t('templates.typeNotFound')} sub="" />;
+  if (!type) return eq.loading ? <ListSkeleton /> : <EmptyState icon="wrench" title={t('templates.typeNotFound')} sub="" />;
+
+  const num = (it: TemplateItem, idx: number, key: 'min' | 'max' | 'alertMin' | 'alertMax', label: string) => (
+    <Input
+      type="number"
+      aria-label={label}
+      placeholder={key.toLowerCase().includes('min') ? 'min' : 'max'}
+      value={it.config?.[key] ?? ''}
+      onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, [key]: e.target.value === '' ? null : Number(e.target.value) } }))}
+    />
+  );
 
   return (
     <div className="fade-in">
@@ -120,106 +132,106 @@ export default function TemplateEditor({ ctx, typeId }: { ctx: AppCtx; typeId: s
         title={t('templates.title', { type: type.name })}
         sub={latest ? t('templates.currentVersion', { v: latest.version }) : t('templates.noVersion')}
         back={() => ctx.back()}
-        action={<Button variant="gold" icon="check" onClick={publish} disabled={busy}>{busy ? '…' : t('templates.publish')}</Button>}
+        action={<Button variant="primary" icon="check" onClick={publish} disabled={busy}>{busy ? '…' : t('templates.publish')}</Button>}
       />
 
-      <div className="detail-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {sections.map((s, si) => (
-            <div key={s.id} className="card card-pad">
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-                <Icon name="grip" size={16} style={{ color: 'var(--text-3)' }} />
-                <div style={{ flex: 1 }}>
-                  <Input placeholder={t('templates.sectionPh')} value={s.title} onChange={(e: any) => setSections((arr) => set(arr, si, { title: e.target.value }))} />
-                </div>
-                <button className="icon-btn" style={{ width: 32, height: 32 }} onClick={() => removeSection(s.id)} title={t('common.delete')}>
-                  <Icon name="trash" size={14} />
-                </button>
-              </div>
-
-              {items.filter((it) => it.sectionId === s.id).map((it) => {
-                const idx = items.findIndex((x) => x.id === it.id);
-                return (
-                  <div key={it.id} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px', marginBottom: 8 }}>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <button className="icon-btn" style={{ width: 22, height: 18 }} onClick={() => moveItem(it.id, -1)}><Icon name="chevronDown" size={12} style={{ transform: 'rotate(180deg)' }} /></button>
-                        <button className="icon-btn" style={{ width: 22, height: 18 }} onClick={() => moveItem(it.id, 1)}><Icon name="chevronDown" size={12} /></button>
-                      </div>
-                      <div style={{ flex: '1 1 220px' }}>
-                        <Input placeholder={t('templates.itemPh')} value={it.label} onChange={(e: any) => setItems((arr) => set(arr, idx, { label: e.target.value }))} />
-                      </div>
-                      <div style={{ width: 150 }}>
-                        <Select value={it.type} onChange={(e: any) => setItems((arr) => set(arr, idx, { type: e.target.value as TemplateItemKind, config: {} }))}>
-                          {KINDS.map((k) => <option key={k} value={k}>{t('templates.kind_' + k)}</option>)}
-                        </Select>
-                      </div>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--text-2)' }}>
-                        <Toggle on={it.required} onClick={() => setItems((arr) => set(arr, idx, { required: !it.required }))} />
-                        {t('templates.required')}
-                      </label>
-                      <button className="icon-btn" style={{ width: 30, height: 30 }} onClick={() => removeItem(it.id)}>
-                        <Icon name="trash" size={13} />
-                      </button>
-                    </div>
-
-                    {it.type === 'numero' && (
-                      <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('templates.range')}:</span>
-                        <Input type="number" placeholder="min" style={{ width: 80 }} value={it.config?.min ?? ''} onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, min: e.target.value === '' ? null : Number(e.target.value) } }))} />
-                        <Input type="number" placeholder="max" style={{ width: 80 }} value={it.config?.max ?? ''} onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, max: e.target.value === '' ? null : Number(e.target.value) } }))} />
-                        <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('templates.alertRange')}:</span>
-                        <Input type="number" placeholder="min" style={{ width: 80 }} value={it.config?.alertMin ?? ''} onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, alertMin: e.target.value === '' ? null : Number(e.target.value) } }))} />
-                        <Input type="number" placeholder="max" style={{ width: 80 }} value={it.config?.alertMax ?? ''} onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, alertMax: e.target.value === '' ? null : Number(e.target.value) } }))} />
-                        <Input placeholder={t('templates.unit')} style={{ width: 80 }} value={it.config?.unit ?? ''} onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, unit: e.target.value } }))} />
-                      </div>
-                    )}
-                    {it.type === 'seleccion' && (
-                      <div style={{ marginTop: 8 }}>
-                        <Input
-                          placeholder={t('templates.optionsPh')}
-                          value={(it.config?.options || []).join(', ')}
-                          onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, options: e.target.value.split(',').map((x: string) => x.trim()).filter(Boolean) } }))}
-                        />
-                      </div>
-                    )}
+      <div className="ad-cols ad-cols--side">
+        <div className="ad-stack">
+          {sections.map((s, si) => {
+            const own = items.filter((it) => it.sectionId === s.id);
+            return (
+              <Section
+                key={s.id}
+                title={s.title.trim() || `${t('templates.section')} ${si + 1}`}
+                count={own.length}
+                actions={
+                  <div className="ad-acts">
+                    <Button icon="plus" onClick={() => addItem(s.id)}>{t('templates.addItem')}</Button>
+                    <RowAct danger icon="trash" label={t('common.delete')} onClick={() => removeSection(s.id)} />
                   </div>
-                );
-              })}
+                }
+              >
+                <div className="ad-form" style={{ gap: 10 }}>
+                  <Input aria-label={t('templates.sectionPh')} placeholder={t('templates.sectionPh')} value={s.title} onChange={(e: any) => setSections((arr) => set(arr, si, { title: e.target.value }))} />
 
-              <Button size="sm" variant="ghost" icon="plus" onClick={() => addItem(s.id)}>{t('templates.addItem')}</Button>
-            </div>
-          ))}
+                  {own.map((it, pos) => {
+                    const idx = items.findIndex((x) => x.id === it.id);
+                    return (
+                      <div key={it.id} className="ad-item">
+                        <div className="ad-inline">
+                          <div className="ad-grow">
+                            <Input aria-label={t('templates.itemPh')} placeholder={t('templates.itemPh')} value={it.label} onChange={(e: any) => setItems((arr) => set(arr, idx, { label: e.target.value }))} />
+                          </div>
+                          <div style={{ width: 150 }}>
+                            <Select aria-label={t('templates.kind')} value={it.type} onChange={(e: any) => setItems((arr) => set(arr, idx, { type: e.target.value as TemplateItemKind, config: {} }))}>
+                              {KINDS.map((k) => <option key={k} value={k}>{t('templates.kind_' + k)}</option>)}
+                            </Select>
+                          </div>
+                        </div>
+                        <div className="ad-item-extra">
+                          <Toggle label={t('templates.required')} on={it.required} onClick={() => setItems((arr) => set(arr, idx, { required: !it.required }))} />
+                          <span>{t('templates.required')}</span>
+                          <div className="ad-acts" style={{ marginLeft: 'auto' }}>
+                            <RowAct icon="chevronUp" label={t('templates.moveUp')} disabled={pos === 0} onClick={() => moveItem(it.id, -1)} />
+                            <RowAct icon="chevronDown" label={t('templates.moveDown')} disabled={pos === own.length - 1} onClick={() => moveItem(it.id, 1)} />
+                            <RowAct danger icon="trash" label={t('common.delete')} onClick={() => removeItem(it.id)} />
+                          </div>
+                        </div>
 
-          <Button variant="ghost" icon="plus" onClick={addSection}>{t('templates.addSection')}</Button>
+                        {it.type === 'numero' && (
+                          <div className="ad-item-extra">
+                            <span>{t('templates.range')}</span>
+                            {num(it, idx, 'min', t('templates.range') + ' min')}
+                            {num(it, idx, 'max', t('templates.range') + ' max')}
+                            <span>{t('templates.alertRange')}</span>
+                            {num(it, idx, 'alertMin', t('templates.alertRange') + ' min')}
+                            {num(it, idx, 'alertMax', t('templates.alertRange') + ' max')}
+                            <Input aria-label={t('templates.unit')} placeholder={t('templates.unit')} value={it.config?.unit ?? ''} onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, unit: e.target.value } }))} />
+                          </div>
+                        )}
+                        {it.type === 'seleccion' && (
+                          <div className="ad-item-extra">
+                            <div className="ad-grow">
+                              <Input
+                                aria-label={t('templates.optionsPh')}
+                                placeholder={t('templates.optionsPh')}
+                                value={(it.config?.options || []).join(', ')}
+                                onChange={(e: any) => setItems((arr) => set(arr, idx, { config: { ...it.config, options: e.target.value.split(',').map((x: string) => x.trim()).filter(Boolean) } }))}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Section>
+            );
+          })}
+
+          <div><Button className="btn btn-ghost ad-soft" icon="plus" onClick={addSection}>{t('templates.addSection')}</Button></div>
 
           {templates.length > 0 && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 8 }}>{t('templates.versions')}</div>
-              {templates.map((v) => (
-                <div key={v.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', fontSize: 12.5 }}>
-                  <span className="mono" style={{ fontWeight: 700 }}>v{v.version}</span>
-                  <span className="badge" style={{ fontSize: 11 }}>{t('templates.status_' + v.status)}</span>
-                  <span style={{ color: 'var(--text-3)' }} className="mono">{v.createdAt} · {v.createdBy}</span>
-                  <span style={{ color: 'var(--text-3)' }}>{(v.items || []).length} ítems</span>
-                </div>
-              ))}
-            </div>
+            <Section title={t('templates.versions')} count={templates.length}>
+              <ul className="ad-set">
+                {templates.map((v) => (
+                  <SetRow key={v.id} title={`v${v.version} · ${t('templates.nItems', { count: (v.items || []).length })}`} sub={`${fmtDay(v.createdAt)} · ${v.createdBy}`}>
+                    <span className={'badge sm ' + (v.status === 'active' ? 'bg-apro' : 'bg-cerr')}><span className="dot" />{t('templates.status_' + v.status)}</span>
+                  </SetRow>
+                ))}
+              </ul>
+            </Section>
           )}
         </div>
 
-        <div>
-          <div className="card card-pad" style={{ position: 'sticky', top: 12 }}>
-            <div className="section-label" style={{ marginBottom: 12 }}>
-              <Icon name="eye" size={14} style={{ display: 'inline-block', verticalAlign: -2, marginRight: 6 }} />
-              {t('templates.preview')}
-            </div>
+        <div className="ad-sticky">
+          <Section title={t('templates.preview')}>
             {previewItems.length === 0 ? (
               <EmptyState icon="file" title={t('templates.previewEmpty')} sub={t('templates.previewEmptySub')} />
             ) : (
               <DynamicChecklist items={previewItems} mode="preview" />
             )}
-          </div>
+          </Section>
         </div>
       </div>
     </div>

@@ -58,3 +58,9 @@ export function weekdayShort(lang: string): string[] {
     return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-CR', { weekday: 'short', timeZone: 'UTC' });
   });
 }
+
+/** 'YYYY-MM-DD[ HH:mm]' → 'DD/MM/YYYY[ HH:mm]' (formato de fecha de los listados). */
+export function fmtDay(value?: string | null): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(.*)$/.exec(value || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}${m[4]}` : value || '';
+}

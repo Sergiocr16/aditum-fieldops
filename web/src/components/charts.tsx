@@ -6,32 +6,32 @@ import {
 } from 'recharts';
 import { Icon } from './ui';
 
-const AXIS = '#8a93a1';
+const AXIS = '#5b6573';
 const GRID = '#eef0f3';
 const NAVY = '#002A42';
 const GOLD = '#DEB66E';
 
 /* ---------------- shell ---------------- */
-export function ChartCard({ title, sub, action, children, height = 240 }: { title: string; sub?: string; action?: React.ReactNode; children: React.ReactNode; height?: number }) {
+export function ChartCard({ title, sub, action, children, height = 240 }: { title: string; sub?: string; action?: React.ReactNode; children: React.ReactNode; height?: number | 'auto' }) {
   return (
-    <div className="card card-pad" style={{ display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12, gap: 10 }}>
+    <div className="ad-panel">
+      <div className="ad-panel-head">
         <div>
-          <div className="section-label" style={{ margin: 0 }}>{title}</div>
-          {sub && <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>{sub}</div>}
+          <h3>{title}</h3>
+          {sub && <p>{sub}</p>}
         </div>
         {action}
       </div>
-      {/* altura DEFINIDA (px): ResponsiveContainer height="100%" necesita un padre con
-          altura resuelta, si no mide 0 y el gráfico no se ve. */}
-      <div style={{ height, width: '100%' }}>{children}</div>
+      {/* El gráfico va en una capa absoluta: ResponsiveContainer necesita un padre con altura
+          resuelta, y así además llena la tarjeta cuando la vecina de fila es más alta. */}
+      {height === 'auto' ? children : <div className="ad-panel-plot" style={{ minHeight: height }}><div>{children}</div></div>}
     </div>
   );
 }
 
 export function ChartEmpty({ label }: { label: string }) {
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--text-3)' }}>
+    <div style={{ height: '100%', minHeight: 150, borderRadius: 10, background: '#f4f5f7', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--text)' }}>
       <Icon name="dashboard" size={26} />
       <span style={{ fontSize: 13 }}>{label}</span>
     </div>
@@ -125,9 +125,9 @@ export function StackedBars({ data, series, suffix }: { data: any[]; series: { k
         <XAxis dataKey="label" tick={{ fill: AXIS, fontSize: 11.5 }} axisLine={false} tickLine={false} />
         <YAxis tick={{ fill: AXIS, fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
         <Tooltip content={CustomTooltip(suffix)} cursor={{ fill: 'rgba(0,42,66,.05)' }} />
-        <Legend iconType="circle" iconSize={9} wrapperStyle={{ fontSize: 12 }} />
+        <Legend iconType="circle" iconSize={9} wrapperStyle={{ fontSize: 12 }} formatter={(v: any) => <span style={{ color: 'var(--text)' }}>{v}</span>} />
         {series.map((s, i) => (
-          <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={s.color} radius={i === series.length - 1 ? [5, 5, 0, 0] : [0, 0, 0, 0]} maxBarSize={46} />
+          <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={s.color} stroke="#fff" strokeWidth={1.5} radius={i === series.length - 1 ? [5, 5, 0, 0] : [0, 0, 0, 0]} maxBarSize={30} />
         ))}
       </BarChart>
     </ResponsiveContainer>
@@ -165,7 +165,7 @@ export function TrendChart({ data, series, kind = 'area', suffix }: { data: any[
         <XAxis dataKey="label" tick={{ fill: AXIS, fontSize: 11 }} axisLine={false} tickLine={false} />
         <YAxis tick={{ fill: AXIS, fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
         <Tooltip content={CustomTooltip(suffix)} />
-        {series.length > 1 && <Legend iconType="circle" iconSize={9} wrapperStyle={{ fontSize: 12 }} />}
+        {series.length > 1 && <Legend iconType="circle" iconSize={9} wrapperStyle={{ fontSize: 12 }} formatter={(v: any) => <span style={{ color: 'var(--text)' }}>{v}</span>} />}
         {series.map((s) => <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2.4} fill={`url(#g-${s.key})`} />)}
       </AreaChart>
     </ResponsiveContainer>

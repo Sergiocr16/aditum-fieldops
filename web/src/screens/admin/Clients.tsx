@@ -2,7 +2,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
-import { Icon, Button, Input, Field, Select, Modal, SearchSelect, EmptyState, toast, confirmDialog } from '../../components/ui';
+import { Button, Input, Field, Select, Modal, SearchSelect, EmptyState, toast, confirmDialog } from '../../components/ui';
+import { ListSkeleton, MainCell, NoMatches, RowAct, RowActs, Section, rowOpen } from '../../components/std';
 import { PageHeader } from './AdminShell';
 import { useClients } from '../../lib/clients';
 import { IDENT_TYPES } from '../../lib/fiscal';
@@ -152,63 +153,73 @@ export default function Clients({ ctx }: { ctx: AppCtx }) {
     setEdit(null);
   };
 
+  const removeClient = async (c: Client) => {
+    if (await confirmDialog({ title: t('common.delete'), message: t('clients.deleteConfirm'), tone: 'danger', confirmLabel: t('common.delete'), confirmIcon: 'trash' })) {
+      clients.remove(c.id);
+      toast(t('common.deleted'));
+    }
+  };
+
   return (
     <div className="fade-in">
-      <PageHeader
-        title={t('clients.title')}
-        sub={t('clients.sub')}
-        back={() => ctx.go('fiscalHub')}
-        action={
+      <PageHeader title={t('clients.title')} />
+      <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={onFile} />
+
+      <Section
+        flush
+        title={t('clients.listTitle')}
+        count={clients.loading ? undefined : rows.length}
+        actions={
           <>
-            <Button variant="ghost" icon="download" onClick={downloadTemplate}>{t('clients.downloadTemplate')}</Button>
-            <Button variant="ghost" icon="upload" onClick={() => fileRef.current?.click()}>{t('clients.import')}</Button>
+            <Button icon="download" onClick={downloadTemplate}>{t('clients.downloadTemplate')}</Button>
+            <Button icon="upload" onClick={() => fileRef.current?.click()}>{t('clients.import')}</Button>
             <Button variant="primary" icon="plus" onClick={() => setEdit({ identType: 1 })}>{t('clients.add')}</Button>
-            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={onFile} />
           </>
         }
-      />
-
-      <div className="card" style={{ padding: '12px 14px', marginBottom: 14 }}>
-        <div style={{ maxWidth: 320 }}>
-          <Input icon="search" placeholder={t('clients.search')} value={q} onChange={(e: any) => setQ(e.target.value)} />
+      >
+        <div className="ad-toolbar">
+          <div className="ad-grow">
+            <Input icon="search" aria-label={t('clients.search')} placeholder={t('clients.search')} value={q} onChange={(e: any) => setQ(e.target.value)} />
+          </div>
         </div>
-      </div>
 
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('clients.name')}</th>
-                <th>{t('clients.identType')}</th>
-                <th>{t('clients.identNumber')}</th>
-                <th>{t('clients.email')}</th>
-                <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <tr><td colSpan={5}><EmptyState icon="building" title={t('clients.emptyTitle')} sub={t('clients.emptySub')} /></td></tr>
-              ) : (
-                rows.map((c) => (
-                  <tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => setEdit({ ...c })}>
-                    <td style={{ fontWeight: 600 }}>{c.name}{c.comercialName ? <span style={{ color: 'var(--text-3)', fontWeight: 400 }}> · {c.comercialName}</span> : null}</td>
-                    <td style={{ color: 'var(--text-2)' }}>{identLabel(t, c.identType)}</td>
-                    <td className="mono" style={{ color: 'var(--text-2)' }}>{c.identNumber}</td>
-                    <td style={{ color: 'var(--text-2)' }}>{c.email}</td>
-                    <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                        <button className="icon-btn" title={t('common.edit')} onClick={() => setEdit({ ...c })}><Icon name="edit" size={16} /></button>
-                        <button className="icon-btn" style={{ color: 'var(--st-rech-fg)' }} title={t('common.delete')} onClick={async () => { if (await confirmDialog({ title: t('common.delete'), message: t('clients.deleteConfirm'), tone: 'danger', confirmLabel: t('common.delete'), confirmIcon: 'trash' })) { clients.remove(c.id); toast(t('common.deleted')); } }}><Icon name="trash" size={16} /></button>
-                      </div>
+        {clients.loading ? (
+          <ListSkeleton />
+        ) : clients.items.length === 0 ? (
+          <EmptyState icon="building" title={t('clients.emptyTitle')} sub={t('clients.emptySub')} />
+        ) : rows.length === 0 ? (
+          <NoMatches onClear={() => setQ('')} />
+        ) : (
+          <div className="ad-list">
+            <table className="ad-table">
+              <thead>
+                <tr>
+                  <th>{t('clients.name')}</th>
+                  <th>{t('clients.identNumber')}</th>
+                  <th>{t('clients.email')}</th>
+                  <th className="ad-right">{t('common.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((c) => (
+                  <tr key={c.id} {...rowOpen(() => setEdit({ ...c }))}>
+                    <MainCell icon="building" name={c.name} meta={c.comercialName} />
+                    <td data-label={t('clients.identNumber')}>
+                      <span className="ad-nowrap">{c.identNumber || '—'}</span>
+                      <span className="ad-meta">{identLabel(t, c.identType)}</span>
                     </td>
+                    <td data-label={t('clients.email')} style={{ overflowWrap: 'anywhere' }}>{c.email || '—'}</td>
+                    <RowActs>
+                      <RowAct icon="edit" label={t('common.edit')} onClick={() => setEdit({ ...c })} />
+                      <RowAct danger icon="trash" label={t('common.delete')} onClick={() => removeClient(c)} />
+                    </RowActs>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
 
       <Modal
         open={!!edit}

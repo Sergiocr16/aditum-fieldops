@@ -3,10 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, Button, Modal, Field, Input, Select, Textarea, EmptyState, SOStatusBadge, toast } from '../../components/ui';
 import ChecklistEditor, { type ChecklistEditorItem } from '../../components/ChecklistEditor';
+import { Section, Segmented, ListSkeleton } from '../../components/std';
 import { PageHeader } from './AdminShell';
 import { useContracts } from '../../lib/contracts';
 import { useEquipment } from '../../lib/equipment';
 import { useServiceOrdersRange, useServiceOrderActions, soEquipments } from '../../lib/serviceOrders';
+import { fmtDay } from '../../lib/dates';
 import { today } from '../../lib/time';
 import type { AppCtx } from '../../lib/ctx';
 
@@ -239,17 +241,21 @@ export default function ServiceOrders({ ctx }: { ctx: AppCtx }) {
   const { orders, loading } = useServiceOrdersRange(range.from, range.to);
   const actions = useServiceOrderActions();
 
-  const filtered = useMemo(() => {
+  // Todo menos la modalidad: de acá salen los contadores del selector.
+  const matching = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
       if (fStatus && o.status !== fStatus) return false;
       if (fTech && o.techId !== fTech) return false;
-      if (fMode && (o.mode || 'periodico') !== fMode) return false;
       const eqText = soEquipments(o).map((e) => [e.equipmentSnapshot?.typeName, e.equipmentSnapshot?.serial, e.equipmentSnapshot?.location].join(' ')).join(' ');
       if (q && ![o.num, o.client?.name, o.title, eqText].some((x) => (x || '').toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [orders, fStatus, fTech, fMode, search]);
+  }, [orders, fStatus, fTech, search]);
+  const byMode = (m: string) => matching.filter((o) => (o.mode || 'periodico') === m);
+  const filtered = fMode ? byMode(fMode) : matching;
+  const hasFilters = !!(fStatus || fTech || fMode || search.trim());
+  const clearFilters = () => { setFStatus(''); setFTech(''); setFMode(''); setSearch(''); };
 
   const techName = (id: string | null) => ctx.db.technicians.find((x) => x.id === id)?.name || '—';
 
@@ -270,92 +276,109 @@ export default function ServiceOrders({ ctx }: { ctx: AppCtx }) {
 
   return (
     <div className="fade-in">
-      <PageHeader
-        title={t('serviceOrders.title')}
-        sub={t('serviceOrders.sub')}
-        action={
+      <PageHeader title={t('serviceOrders.title')} />
+
+      <Section
+        flush
+        title={t('serviceOrders.listTitle')}
+        count={loading ? undefined : filtered.length}
+        actions={
           <>
-            <Button variant="ghost" icon="refresh" onClick={runScheduler} disabled={schedBusy}>{schedBusy ? '…' : t('serviceOrders.runScheduler')}</Button>
-            <Button icon="plus" onClick={() => setCorrectiveOpen(true)}>{t('serviceOrders.newCorrective')}</Button>
-            <Button icon="plus" variant="gold" onClick={() => setDemandOpen(true)}>{t('serviceOrders.newDemand')}</Button>
+            <Button icon="refresh" onClick={runScheduler} disabled={schedBusy}>{schedBusy ? '…' : t('serviceOrders.runScheduler')}</Button>
+            <Button icon="wrench" onClick={() => setCorrectiveOpen(true)}>{t('serviceOrders.newCorrective')}</Button>
+            <Button icon="plus" variant="primary" onClick={() => setDemandOpen(true)}>{t('serviceOrders.newDemand')}</Button>
           </>
         }
-      />
+      >
+        <div className="ad-toolbar">
+          <Segmented
+            label={t('serviceOrders.modeFilter')}
+            value={fMode}
+            onChange={setFMode}
+            options={[
+              { key: '', label: t('serviceOrders.allShort'), count: matching.length },
+              { key: 'periodico', label: t('serviceOrders.mode_periodico'), count: byMode('periodico').length },
+              { key: 'demanda', label: t('serviceOrders.mode_demanda'), count: byMode('demanda').length },
+            ]}
+          />
+          <div className="ad-grow">
+            <Input icon="search" aria-label={t('serviceOrders.searchPh')} placeholder={t('serviceOrders.searchPh')} value={search} onChange={(e: any) => setSearch(e.target.value)} />
+          </div>
+          <div className="ad-pick">
+            <Select aria-label={t('serviceOrders.thStatus')} value={fStatus} onChange={(e: any) => setFStatus(e.target.value)}>
+              <option value="">{t('serviceOrders.allStatuses')}</option>
+              {STATUSES.map((s) => <option key={s} value={s}>{t('soStatus.' + s)}</option>)}
+            </Select>
+          </div>
+          <div className="ad-pick">
+            <Select aria-label={t('serviceOrders.thTech')} value={fTech} onChange={(e: any) => setFTech(e.target.value)}>
+              <option value="">{t('serviceOrders.allTechs')}</option>
+              {ctx.db.technicians.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </Select>
+          </div>
+          <div className="ad-range">
+            <Input type="date" aria-label={t('serviceOrders.from')} value={range.from} onChange={(e: any) => setRange((r) => ({ ...r, from: e.target.value }))} />
+            <span aria-hidden="true">–</span>
+            <Input type="date" aria-label={t('serviceOrders.to')} value={range.to} onChange={(e: any) => setRange((r) => ({ ...r, to: e.target.value }))} />
+          </div>
+        </div>
 
-      <div className="card filter-bar" style={{ marginBottom: 16, padding: '12px 16px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ flex: '1 1 200px' }}>
-          <Input icon="search" placeholder={t('serviceOrders.searchPh')} value={search} onChange={(e: any) => setSearch(e.target.value)} />
-        </div>
-        <div style={{ width: 190 }}>
-          <Select value={fStatus} onChange={(e: any) => setFStatus(e.target.value)}>
-            <option value="">{t('serviceOrders.allStatuses')}</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{t('soStatus.' + s)}</option>)}
-          </Select>
-        </div>
-        <div style={{ width: 180 }}>
-          <Select value={fTech} onChange={(e: any) => setFTech(e.target.value)}>
-            <option value="">{t('serviceOrders.allTechs')}</option>
-            {ctx.db.technicians.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </Select>
-        </div>
-        <div style={{ width: 200 }}>
-          <Select value={fMode} onChange={(e: any) => setFMode(e.target.value)}>
-            <option value="">{t('serviceOrders.allModes')}</option>
-            <option value="periodico">{t('serviceOrders.mode_periodico')}</option>
-            <option value="demanda">{t('serviceOrders.mode_demanda')}</option>
-          </Select>
-        </div>
-        <Input type="date" value={range.from} onChange={(e: any) => setRange((r) => ({ ...r, from: e.target.value }))} style={{ width: 150 }} />
-        <span style={{ color: 'var(--text-3)' }}>→</span>
-        <Input type="date" value={range.to} onChange={(e: any) => setRange((r) => ({ ...r, to: e.target.value }))} style={{ width: 150 }} />
-      </div>
-
-      {!loading && filtered.length === 0 ? (
-        <EmptyState icon="calendar" title={t('serviceOrders.empty')} sub={t('serviceOrders.emptySub')} />
-      ) : (
-        <div className="card" style={{ overflow: 'hidden' }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('serviceOrders.thNum')}</th>
-                <th>{t('serviceOrders.thDate')}</th>
-                <th>{t('serviceOrders.thEquipment')}</th>
-                <th className="hide-sm">{t('serviceOrders.thClient')}</th>
-                <th className="hide-sm">{t('serviceOrders.thTech')}</th>
-                <th>{t('serviceOrders.thType')}</th>
-                <th>{t('serviceOrders.thStatus')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((o) => (
-                <tr key={o.id} style={{ cursor: 'pointer' }} onClick={() => ctx.go('soDetail', { id: o.id })}>
-                  <td className="mono" style={{ fontWeight: 700 }}>{o.num}</td>
-                  <td className="mono" style={{ fontSize: 12.5 }}>{o.scheduledDate} {o.scheduledTime}</td>
-                  <td>
-                    {(() => {
-                      const eqs = soEquipments(o);
-                      if (!eqs.length) return <><div style={{ fontWeight: 600 }}>{o.title || '—'}</div><div style={{ fontSize: 11.5, color: 'var(--text-3)' }} className="mono">{o.site || ''}</div></>;
-                      return <>
-                        <div style={{ fontWeight: 600 }}>{eqs[0].equipmentSnapshot?.typeName || '—'}{eqs.length > 1 ? ` +${eqs.length - 1}` : ''}</div>
-                        <div style={{ fontSize: 11.5, color: 'var(--text-3)' }} className="mono">{eqs.length > 1 ? t('serviceOrders.nEquipment', { count: eqs.length }) : (eqs[0].equipmentSnapshot?.serial || eqs[0].equipmentSnapshot?.location || '')}</div>
-                      </>;
-                    })()}
-                  </td>
-                  <td className="hide-sm">{o.client?.name}</td>
-                  <td className="hide-sm" style={{ fontSize: 12.5 }}>{techName(o.techId)}</td>
-                  <td>
-                    <span className="badge" style={{ fontSize: 11.5 }}>
-                      <Icon name={(o.mode || 'periodico') === 'demanda' ? 'zap' : 'refresh'} size={12} />
-                      {t('serviceOrders.mode_' + (o.mode || 'periodico'))}
-                    </span>
-                  </td>
-                  <td><SOStatusBadge status={o.status} /></td>
+        {loading ? (
+          <ListSkeleton />
+        ) : filtered.length === 0 ? (
+          hasFilters && orders.length > 0
+            ? <EmptyState icon="search" title={t('serviceOrders.noMatches')} action={<Button onClick={clearFilters}>{t('serviceOrders.clearFilters')}</Button>} />
+            : <EmptyState icon="calendar" title={t('serviceOrders.empty')} sub={t('serviceOrders.emptySub')} />
+        ) : (
+          <div className="ad-list">
+            <table className="ad-table">
+              <thead>
+                <tr>
+                  <th>{t('serviceOrders.thNum')}</th>
+                  <th>{t('serviceOrders.thDate')}</th>
+                  <th>{t('serviceOrders.thWork')}</th>
+                  <th>{t('serviceOrders.thClient')}</th>
+                  <th>{t('serviceOrders.thTech')}</th>
+                  <th>{t('serviceOrders.thStatus')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {filtered.map((o) => {
+                  const eqs = soEquipments(o);
+                  const first = eqs[0]?.equipmentSnapshot;
+                  const work = eqs.length ? (first?.typeName || '—') + (eqs.length > 1 ? ` +${eqs.length - 1}` : '') : o.title || '—';
+                  const workSub = eqs.length > 1 ? t('serviceOrders.nEquipment', { count: eqs.length }) : eqs.length ? first?.serial || first?.location : o.site;
+                  const open = () => ctx.go('soDetail', { id: o.id });
+                  return (
+                    <tr key={o.id} tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }}>
+                      <td className="ad-td-main">
+                        <div className="ad-main">
+                          <span className="ad-tile" aria-hidden="true"><Icon name="clipboard" size={18} /></span>
+                          <span>
+                            <span className="ad-name ad-nowrap">{o.num}</span>
+                            <span className="ad-meta">{t('serviceOrders.mode_' + (o.mode || 'periodico'))}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td className="ad-nowrap" data-label={t('serviceOrders.thDate')}>
+                        {fmtDay(o.scheduledDate) || '—'}
+                        {o.scheduledTime && <span className="ad-meta">{o.scheduledTime}</span>}
+                      </td>
+                      <td data-label={t('serviceOrders.thWork')}>
+                        <span className="ad-name">{work}</span>
+                        {workSub && <span className="ad-meta">{workSub}</span>}
+                      </td>
+                      <td data-label={t('serviceOrders.thClient')}>{o.client?.name || '—'}</td>
+                      <td data-label={t('serviceOrders.thTech')}>{techName(o.techId)}</td>
+                      <td className="ad-td-status"><SOStatusBadge status={o.status} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
 
       <CorrectiveModal open={correctiveOpen} onClose={() => setCorrectiveOpen(false)} ctx={ctx} onCreated={(id) => ctx.go('soDetail', { id })} />
       <DemandModal open={demandOpen} onClose={() => setDemandOpen(false)} ctx={ctx} onCreated={(id) => ctx.go('soDetail', { id })} />

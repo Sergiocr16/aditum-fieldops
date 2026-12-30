@@ -8,6 +8,7 @@ import { useAuth } from '../../lib/auth';
 import { useTenant } from '../../lib/tenant';
 import { CONFIGURABLE_MODULES } from '../../lib/modules';
 import { Icon, Avatar, Button, Modal, Toggle, EmptyState, toast } from '../../components/ui';
+import { Section, SetRow } from '../../components/std';
 import type { AppUser } from '../../lib/types';
 
 export default function AdminModules() {
@@ -68,66 +69,42 @@ export default function AdminModules() {
   const effectiveSel = useMemo(() => (allOn ? new Set(CONFIGURABLE_MODULES.map((m) => m.key)) : sel), [allOn, sel]);
 
   return (
-    <div className="card card-pad">
-      <div className="section-label" style={{ marginBottom: 6 }}>{t('adminModules.title')}</div>
-      <p style={{ fontSize: 13, color: 'var(--text-2)', margin: '0 0 14px', lineHeight: 1.5 }}>{t('adminModules.intro')}</p>
+    <Section title={t('adminModules.title')}>
+      <p className="ad-intro">{t('adminModules.intro')}</p>
 
       {admins.length === 0 ? (
         <EmptyState icon="users" title={t('adminModules.none')} sub="" />
       ) : (
-        admins.map((a) => (
-          <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
-            <Avatar initials={a.initials} size={34} gold />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>
-                {a.name}
-                {a.id === user?.uid && <span style={{ fontSize: 11, color: 'var(--text-3)', marginLeft: 6 }}>· {t('adminModules.you')}</span>}
-              </div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-3)' }}>{summary(a)}</div>
-            </div>
-            <Button size="sm" variant="ghost" icon="settings" onClick={() => open(a)}>{t('adminModules.configure')}</Button>
-          </div>
-        ))
+        <ul className="ad-set">
+          {admins.map((a) => (
+            <SetRow key={a.id} lead={<Avatar initials={a.initials} size={36} gold />} title={a.name + (a.id === user?.uid ? ` · ${t('adminModules.you')}` : '')} sub={summary(a)}>
+              <Button size="sm" icon="settings" onClick={() => open(a)}>{t('adminModules.configure')}</Button>
+            </SetRow>
+          ))}
+        </ul>
       )}
 
       <Modal open={!!editing} onClose={() => setEditing(null)} title={t('adminModules.modalTitle')} sub={editing?.name} width={520}
         footer={<>
           <Button variant="ghost" onClick={() => setEditing(null)}>{t('common.cancel')}</Button>
-          <Button onClick={save} disabled={busy}>{busy ? '…' : t('common.save')}</Button>
+          <Button variant="primary" onClick={save} disabled={busy}>{busy ? '…' : t('common.save')}</Button>
         </>}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--bg)', borderRadius: 10, marginBottom: 14 }}>
-          <Toggle on={allOn} onClick={() => setAllOn((v) => !v)} />
-          <div>
-            <div style={{ fontSize: 13.5, fontWeight: 600 }}>{t('adminModules.allToggle')}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('adminModules.allToggleHint')}</div>
-          </div>
-        </div>
+        <ul className="ad-set" style={{ marginBottom: 18 }}>
+          <SetRow title={t('adminModules.allToggle')} sub={t('adminModules.allToggleHint')}>
+            <Toggle label={t('adminModules.allToggle')} on={allOn} onClick={() => setAllOn((v) => !v)} />
+          </SetRow>
+        </ul>
 
-        <div style={{ opacity: allOn ? 0.5 : 1, pointerEvents: allOn ? 'none' : 'auto' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {CONFIGURABLE_MODULES.map((m) => {
-              const on = effectiveSel.has(m.key);
-              return (
-                <button
-                  key={m.key}
-                  type="button"
-                  onClick={() => toggle(m.key)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
-                    border: '1.5px solid ' + (on ? 'var(--navy-800)' : 'var(--border)'),
-                    background: on ? 'var(--navy-800)' : 'var(--surface)', color: on ? '#fff' : 'var(--text-2)',
-                  }}
-                >
-                  <Icon name={m.icon} size={16} />
-                  <span style={{ fontSize: 13, fontWeight: 600 }}>{t(m.labelKey)}</span>
-                  {on && <Icon name="check" size={14} style={{ marginLeft: 'auto' }} />}
-                </button>
-              );
-            })}
-          </div>
-          <p style={{ fontSize: 12, color: 'var(--text-3)', margin: '12px 0 0' }}>{t('adminModules.lockedNote')}</p>
+        <div className="ad-chips" style={{ opacity: allOn ? 0.5 : 1 }}>
+          {CONFIGURABLE_MODULES.map((m) => (
+            <button key={m.key} type="button" className="ad-chip" style={{ paddingLeft: 13 }} aria-pressed={effectiveSel.has(m.key)} disabled={allOn} onClick={() => toggle(m.key)}>
+              <Icon name={effectiveSel.has(m.key) ? 'check' : m.icon} size={16} />
+              {t(m.labelKey)}
+            </button>
+          ))}
         </div>
+        <p className="ad-foot-note">{t('adminModules.lockedNote')}</p>
       </Modal>
-    </div>
+    </Section>
   );
 }

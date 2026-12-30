@@ -39,7 +39,9 @@
     "saved": "Saved",
     "logoutConfirm": "Are you sure you want to sign out?",
     "actions": "Actions",
-    "deleted": "Deleted"
+    "deleted": "Deleted",
+    "noMatches": "Nothing matches the filters",
+    "clearFilters": "Clear filters"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -51,7 +53,27 @@
     "ticketDetail": "Work order detail",
     "menu": "Menu",
     "ticketsShort": "WO",
-    "ordersShort": "Orders"
+    "ordersShort": "Orders",
+    "secServices": "Services",
+    "secMaintenance": "Contracts & equipment",
+    "secMaintenanceShort": "Contracts",
+    "secSettingsShort": "Settings",
+    "itemBilling": "Services to invoice",
+    "itemGti": "GTI connection",
+    "itemCompany": "Company",
+    "menuMain": "Main menu",
+    "menuSecondary": "Secondary menu",
+    "showSecondary": "Show secondary menu",
+    "collapse": "Collapse menu",
+    "resize": "Resize menu",
+    "resizeHint": "Drag to resize; double-click to reset",
+    "pin": "Pin menu",
+    "searchMenu": "Search the menu",
+    "clearSearch": "Clear search",
+    "results": "Results",
+    "noResults": "No results for",
+    "more": "More",
+    "account": "My account"
   },
   "auth": {
     "signIn": "Sign in",
@@ -176,7 +198,10 @@
     "deskStaff": "Desktop staff",
     "kindTech": "Technician (mobile)",
     "kindDesk": "Desk staff",
-    "fRolesHint": "Can hold one or both desk roles."
+    "fRolesHint": "Can hold one or both desk roles.",
+    "fieldStaff": "Technicians",
+    "emptyTitle": "No technicians yet",
+    "emptySub": "Add the first one to assign orders."
   },
   "credentials": {
     "title": "Technician created successfully",
@@ -539,7 +564,11 @@
     "uploadingAttachment": "Uploading attachment…",
     "notFound": "Page not found",
     "notFoundSub": "The wiki page does not exist or was deleted.",
-    "backToList": "Back to wiki"
+    "backToList": "Back to wiki",
+    "listTitle": "Pages",
+    "pageData": "Page details",
+    "content": "Content",
+    "noAttachments": "No attachments. Upload photos, videos or PDFs to insert them in the content."
   },
   "inventory": {
     "nav": "Inventory",
@@ -593,7 +622,8 @@
     "histTech": "Technician",
     "histEmpty": "No consumption recorded yet (recorded when work orders are approved).",
     "filterAllProducts": "All products",
-    "productHistory": "This product's history"
+    "productHistory": "This product's history",
+    "outOfStock": "Out of stock"
   },
   "materials": {
     "title": "Materials / spare parts used",
@@ -786,7 +816,10 @@
     "tabOrders": "Orders ({{n}})",
     "fTeam": "Contract technicians",
     "fTeamHint": "Pick one or several; the first (gold) is the default for assets without their own assignment",
-    "teamPrimary": "PRIMARY"
+    "teamPrimary": "PRIMARY",
+    "listTitle": "Registered contracts",
+    "activePl": "Active",
+    "inactivePl": "Inactive"
   },
   "equipment": {
     "nav": "Equipment",
@@ -852,7 +885,11 @@
     "importBtn": "Import CSV",
     "importTitle": "Import equipment — {{contract}}",
     "importPickContract": "Choose the destination contract",
-    "editTemplate": "Edit checklist"
+    "editTemplate": "Edit checklist",
+    "listTitle": "Registered equipment",
+    "typesList": "Type catalog",
+    "thChecklist": "Checklist",
+    "typeName": "Type name"
   },
   "csvImport": {
     "sub": "Upload an .xlsx or .csv file with headers",
@@ -884,7 +921,9 @@
     "colSpan": "In → Out",
     "colDuration": "Duration",
     "empty": "No hours in range",
-    "emptySub": "No work sessions recorded for the selected filter."
+    "emptySub": "No work sessions recorded for the selected filter.",
+    "listTitle": "Hours worked",
+    "groupBy": "Group by"
   },
   "soStatus": {
     "PROGRAMADA": "Scheduled",
@@ -989,7 +1028,16 @@
     "editTitle": "Edit order",
     "edited": "Order updated",
     "fDuration": "Duration (minutes)",
-    "fDurationHint": "Blocks that slot in the technician agenda"
+    "fDurationHint": "Blocks that slot in the technician agenda",
+    "listTitle": "Registered orders",
+    "orderCard": "Order",
+    "allShort": "All",
+    "modeFilter": "Mode",
+    "noMatches": "No orders match the filters",
+    "clearFilters": "Clear filters",
+    "from": "From",
+    "to": "To",
+    "thWork": "Equipment or job"
   },
   "checklist": {
     "outOfRange": "Out of range",
@@ -1027,7 +1075,13 @@
     "preview": "Preview (as the technician sees it)",
     "previewEmpty": "No items",
     "previewEmptySub": "Add items to see the preview",
-    "typeNotFound": "Equipment type not found"
+    "typeNotFound": "Equipment type not found",
+    "section": "Section",
+    "moveUp": "Move item up",
+    "moveDown": "Move item down",
+    "nItems_one": "{{count}} item",
+    "nItems_other": "{{count}} items",
+    "kind": "Answer type"
   },
   "techCal": {
     "nav": "Schedule",
@@ -1150,7 +1204,11 @@
     "newInvoice": "New invoice",
     "bill": "Bill",
     "billBtn": "Bill ({{n}})",
-    "kind_all": "All"
+    "kind_all": "All",
+    "selectAll": "Select all",
+    "selectOne": "Select {{num}}",
+    "nItems_one": "{{count}} item",
+    "nItems_other": "{{count}} items"
   },
   "publicConfirm": {
     "title": "Confirm your maintenance visit",
@@ -1247,7 +1305,11 @@
     "title": "Calendar",
     "sub": "Scheduled visits by month and technician",
     "today": "Today",
-    "openOrder": "Open order"
+    "openOrder": "Open order",
+    "prev": "Previous month",
+    "next": "Next month",
+    "more": "+{{n}} more",
+    "less": "Show less"
   },
   "adminModules": {
     "title": "Administrators & modules",
@@ -1391,7 +1453,8 @@
     "connError": "Error",
     "connUnset": "Not set",
     "connDisabled": "Disabled",
-    "activitySearch": "Search activity by code or name"
+    "activitySearch": "Search activity by code or name",
+    "hubState": "Issuing status"
   },
   "clients": {
     "nav": "Clients",
@@ -1442,7 +1505,8 @@
     "confirmImport": "Import {{count}}",
     "rowsDetected": "{{count}} rows detected",
     "identType_extranjera": "Foreign",
-    "locSelect": "Select…"
+    "locSelect": "Select…",
+    "listTitle": "Registered clients"
   },
   "chargeTypes": {
     "title": "Charge types",
@@ -1467,7 +1531,8 @@
     "deleteConfirm": "Delete this charge type?",
     "emptyTitle": "No charge types",
     "emptySub": "Define the concepts you will bill",
-    "cabysSearch": "Search CABYS by code or description"
+    "cabysSearch": "Search CABYS by code or description",
+    "listTitle": "Billable items"
   },
   "invoice": {
     "newTitle": "New invoice",
@@ -1506,6 +1571,13 @@
     "viewDetail": "View invoice",
     "currency": "Currency",
     "needChargeType": "Each line needs a charge type (it sets the CABYS)",
-    "chargeTypeHint": "The charge type sets the CABYS code and whether the line is taxed."
+    "chargeTypeHint": "The charge type sets the CABYS code and whether the line is taxed.",
+    "lines": "Lines",
+    "document": "Document",
+    "issuer": "Issuer",
+    "emittedAt": "Issued",
+    "totals": "Totals",
+    "credit": "Credit note",
+    "summary": "Electronic invoice"
   }
 }

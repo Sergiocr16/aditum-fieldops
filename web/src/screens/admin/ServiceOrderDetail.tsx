@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, Button, Modal, Field, Input, Select, Textarea, EmptyState, SOStatusBadge, MediaGallery, EquipmentConditionBadge, CONDITIONS, toast, confirmDialog } from '../../components/ui';
+import { Section, Facts, Fact, ListSkeleton } from '../../components/std';
+import { fmtDay } from '../../lib/dates';
 import { PageHeader } from './AdminShell';
 import { useServiceOrder, useServiceOrderActions, soEquipments } from '../../lib/serviceOrders';
 import { useAuth } from '../../lib/auth';
@@ -20,12 +22,8 @@ function VisitsTimeline({ so }: { so: any }) {
   const toggle = (vid: string) => setOver((p) => ({ ...p, [vid]: !isOpen(vid) }));
   const totalMin = visits.reduce((a: number, v: any) => a + visitWorkedMinutes(v), 0);
   return (
-    <div className="card" style={{ overflow: 'hidden' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px 0' }}>
-        <div className="section-label">{t('ticketDetail.visitsTitle', { count: visits.length })}</div>
-        {totalMin > 0 && <div style={{ fontSize: 13, fontWeight: 700 }}>{t('serviceOrders.totalHours')}: {fmtDuration(totalMin)}</div>}
-      </div>
-      <div>
+    <Section flush title={t('ticketDetail.visitsTitle', { count: visits.length })} sub={totalMin > 0 ? `${t('serviceOrders.totalHours')}: ${fmtDuration(totalMin)}` : undefined}>
+      <div style={{ paddingBottom: 8 }}>
         {visits.map((v: any, idx: number) => {
           const photos = (so.evidence || []).filter((e: any) => e.visitId === v.id).map((e: any) => ({ id: e.id, file: e.file, type: e.type, desc: e.desc || '', date: e.date || '', name: e.name }));
           const open = isOpen(v.id);
@@ -52,16 +50,7 @@ function VisitsTimeline({ so }: { so: any }) {
           );
         })}
       </div>
-    </div>
-  );
-}
-
-function InfoRow({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
-  return (
-    <div className="info-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 14, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-      <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{label}</span>
-      <span className={mono ? 'mono' : ''} style={{ fontSize: 13, fontWeight: 600, textAlign: 'right' }}>{value || '—'}</span>
-    </div>
+    </Section>
   );
 }
 
@@ -76,7 +65,7 @@ export default function ServiceOrderDetail({ ctx, id }: { ctx: AppCtx; id: strin
   const [rejectComment, setRejectComment] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (loading) return null;
+  if (loading) return <Section title={t('serviceOrders.orderCard')} flush><ListSkeleton rows={4} /></Section>;
   if (!so) return <EmptyState icon="calendar" title={t('serviceOrders.notFound')} sub="" />;
 
   const techName = (tid: string | null) => ctx.db.technicians.find((x) => x.id === tid)?.name || '—';
@@ -86,6 +75,10 @@ export default function ServiceOrderDetail({ ctx, id }: { ctx: AppCtx; id: strin
   const inReview = so.status === 'EN_REVISION';
   const canCancel = ['PROGRAMADA', 'NOTIFICADA', 'CONFIRMADA', 'REAGENDADA'].includes(so.status);
   const canResched = canCancel;
+  const hasActions = canCancel || !!so.reportShare?.url || (inReview && isAdmin);
+  const equipments = soEquipments(so);
+  const checklist = (so.checklist || []) as any[];
+  const looseEvidence = (so.evidence || []).filter((e) => !e.visitId);
 
   const setEqCondition = async (equipmentId: string, condition: string) => {
     const equipments = ((so as any).equipments || []).map((e: any) => (e.equipmentId === equipmentId ? { ...e, condition } : e));
@@ -140,220 +133,204 @@ export default function ServiceOrderDetail({ ctx, id }: { ctx: AppCtx; id: strin
 
   return (
     <div className="fade-in">
-      <PageHeader
-        title={<span className="mono">{so.num}</span> as any}
-        sub={`${(soEquipments(so).length > 1 ? t('serviceOrders.nEquipment', { count: soEquipments(so).length }) : (eq.typeName || so.title)) || ''} · ${so.client?.name || ''}`}
-        back={() => ctx.back()}
-        action={
-          <>
-            {so.reportShare?.url && (
-              <Button variant="ghost" icon="external" onClick={() => window.open(so.reportShare.url!, '_blank')}>{t('serviceOrders.viewReport')}</Button>
-            )}
-            {inReview && isAdmin && <Button variant="ghost" icon="x" onClick={() => setRejectOpen(true)} disabled={busy}>{t('serviceOrders.rejectBtn')}</Button>}
-            {inReview && isAdmin && <Button variant="gold" icon="check" onClick={approve} disabled={busy}>{busy ? '…' : t('serviceOrders.approveBtn')}</Button>}
-            {canResched && <Button variant="ghost" icon="edit" onClick={() => { setResched({ date: so.scheduledDate, time: so.scheduledTime, techId: so.techId || '', durationMin: so.durationMin || 60, notes: so.notes || '' }); setReschedOpen(true); }}>{t('serviceOrders.editBtn')}</Button>}
-            {canCancel && <Button variant="danger" onClick={cancel}>{t('serviceOrders.cancelBtn')}</Button>}
-          </>
-        }
-      />
+      <PageHeader title={so.num} back={() => ctx.back()} />
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16 }}>
-        <SOStatusBadge status={so.status} />
-        <span className="badge">
-          <Icon name={so.type === 'correctivo' ? 'zap' : 'refresh'} size={12} />
-          {t('serviceOrders.type_' + so.type)}
-        </span>
-        {so.notify?.confirmedAt && (
-          <span className="badge" style={{ background: 'var(--st-apro-bg)', color: 'var(--st-apro-fg)' }}>
-            <Icon name="checkCircle" size={12} />
-            {t('serviceOrders.confirmedBy_' + (so.notify.confirmedVia || 'cliente'))}
-          </span>
-        )}
-      </div>
-
-      <div className="detail-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {isDemand && (so.description || so.instructions || so.expected || so.doneConditions || so.evidenceReq) && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 10 }}>{t('serviceOrders.briefing')}</div>
-              {so.description && <p style={{ margin: '0 0 8px', fontSize: 13.5, lineHeight: 1.6 }}>{so.description}</p>}
-              {so.instructions && <InfoRow label={t('ticketDetail.instructions')} value={so.instructions} />}
-              {so.expected && <InfoRow label={t('ticketDetail.expected')} value={so.expected} />}
-              {so.doneConditions && <InfoRow label={t('ticketDetail.doneConditions')} value={so.doneConditions} />}
-              {so.evidenceReq && <InfoRow label={t('ticketDetail.evidenceReq')} value={so.evidenceReq} />}
-            </div>
+      <div className="ad-stack">
+        <Section
+          flush
+          title={t('serviceOrders.orderCard')}
+          actions={hasActions && (
+            <>
+              {so.reportShare?.url && (
+                <Button icon="external" onClick={() => window.open(so.reportShare.url!, '_blank')}>{t('serviceOrders.viewReport')}</Button>
+              )}
+              {canCancel && <Button variant="danger" icon="x" onClick={cancel}>{t('serviceOrders.cancelBtn')}</Button>}
+              {inReview && isAdmin && <Button variant="danger" icon="x" onClick={() => setRejectOpen(true)} disabled={busy}>{t('serviceOrders.rejectBtn')}</Button>}
+              {inReview && isAdmin && <Button variant="primary" icon="check" onClick={approve} disabled={busy}>{busy ? '…' : t('serviceOrders.approveBtn')}</Button>}
+              {canResched && <Button variant="primary" icon="edit" onClick={() => { setResched({ date: so.scheduledDate, time: so.scheduledTime, techId: so.techId || '', durationMin: so.durationMin || 60, notes: so.notes || '' }); setReschedOpen(true); }}>{t('serviceOrders.editBtn')}</Button>}
+            </>
           )}
-
-          {/* Demanda: checklist ad-hoc a nivel orden */}
-          {isDemand && (so.checklist?.length || 0) > 0 && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 12 }}>{t('serviceOrders.checklist')}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {(so.checklist as any[]).map((it) => (
-                  <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
-                    <Icon name={it.done ? 'checkCircle' : 'circle'} size={15} />
-                    <span style={{ textDecoration: it.done ? 'line-through' : 'none', color: it.done ? 'var(--text-3)' : 'inherit' }}>{it.text}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Periódico/correctivo: una sección de checklist por equipo */}
-          {!isDemand && soEquipments(so).map((e, i) => (
-            <div className="card card-pad" key={e.equipmentId || i}>
-              <div className="section-label" style={{ marginBottom: 4 }}>
-                {e.equipmentSnapshot?.typeName || t('serviceOrders.equipmentCard')}
-                {e.checklistTemplateVersion ? ` · v${e.checklistTemplateVersion}` : ''}
-              </div>
-              <div className="mono" style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 10 }}>
-                {[e.equipmentSnapshot?.brand, e.equipmentSnapshot?.model].filter(Boolean).join(' ')}{e.equipmentSnapshot?.serial ? ` · S/N ${e.equipmentSnapshot.serial}` : ''}{e.equipmentSnapshot?.location ? ` · ${e.equipmentSnapshot.location}` : ''}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <span style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{t('equipment.condition')}:</span>
-                {isAdmin ? (
-                  <Select value={e.condition || 'operativo'} onChange={(ev: any) => setEqCondition(e.equipmentId, ev.target.value)} style={{ maxWidth: 220 }}>
-                    {CONDITIONS.map((c) => <option key={c} value={c}>{t('equipment.cond_' + c)}</option>)}
-                  </Select>
-                ) : (
-                  <EquipmentConditionBadge condition={e.condition} size="sm" />
+        >
+          <div className="ad-profile">
+            <span className="ad-profile-ico" aria-hidden="true"><Icon name={isDemand ? 'wrench' : 'cpu'} size={32} /></span>
+            <div style={{ minWidth: 0 }}>
+              <h3>{(equipments.length > 1 ? t('serviceOrders.nEquipment', { count: equipments.length }) : eq.typeName || so.title) || so.num}</h3>
+              {so.client?.name && <div className="ad-profile-meta">{so.client.name}</div>}
+              <div className="ad-pills">
+                <SOStatusBadge status={so.status} />
+                <span className="badge ad-pill">{t('serviceOrders.mode_' + (so.mode || 'periodico'))}</span>
+                <span className="badge ad-pill">{t('serviceOrders.type_' + so.type)}</span>
+                {so.notify?.confirmedAt && (
+                  <span className="badge ad-pill ad-pill--ok">
+                    <Icon name="checkCircle" size={13} />
+                    {t('serviceOrders.confirmedBy_' + (so.notify.confirmedVia || 'cliente'))}
+                  </span>
                 )}
               </div>
-              {(e.checklist?.length || 0) > 0
-                ? <DynamicChecklist items={e.checklist as any} mode="readonly" />
-                : <p style={{ margin: 0, fontSize: 13, color: 'var(--text-3)' }}>{t('serviceOrders.checklistPending')}</p>}
             </div>
-          ))}
-
-          {isDemand && (so.visits || []).length > 0 && <VisitsTimeline so={so} />}
-
-          {(() => {
-            // Evidencia libre sin visita (la de cada día se muestra en el acordeón de visitas).
-            const loose = (so.evidence || []).filter((e) => !e.visitId);
-            if (!loose.length) return null;
-            return (
-              <div className="card card-pad">
-                <div className="section-label" style={{ marginBottom: 12 }}>{t('serviceOrders.evidence')}</div>
-                <MediaGallery items={loose.map((e) => ({ id: e.id, file: e.file, type: e.type, desc: e.desc || '', date: e.date || '', name: e.name }))} captions />
-              </div>
-            );
-          })()}
-
-          {(so.photos || []).length > 0 && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 12 }}>{t('serviceOrders.photos')}</div>
-              <MediaGallery items={lightboxItems} />
-            </div>
-          )}
-
-          {so.observations && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 10 }}>{t('serviceOrders.observations')}</div>
-              <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6 }}>{so.observations}</p>
-            </div>
-          )}
-
-          {so.techObs && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 10 }}>{t('ticketDetail.techObs')}</div>
-              <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{so.techObs}</p>
-            </div>
-          )}
-
-          {/* Comentarios internos + aprobación (incluye los de órdenes migradas desde OT). No van al reporte público. */}
-          {((so.comments || []).length > 0 || so.approval) && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 12 }}>{t('ticketDetail.comments')}</div>
-              {so.approval && (
-                <div style={{ display: 'flex', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <Icon name="checkCircle" size={15} style={{ color: 'var(--st-apro-fg)', marginTop: 2 }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{t('ticketDetail.approved')}{so.approval.comment ? ` · ${so.approval.comment}` : ''}</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-3)' }} className="mono">{so.approval.at} · {so.approval.by}</div>
-                  </div>
-                </div>
-              )}
-              {[...(so.comments || [])].reverse().map((c: any, i: number) => (
-                <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{c.text}</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-3)' }} className="mono">
-                    {c.type ? t('comments.' + c.type, { defaultValue: c.type }) + ' · ' : ''}{c.at} · {c.by}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {so.signature && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 10 }}>{t('serviceOrders.signature')}</div>
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                <img src={so.signature.url} alt="Firma" style={{ height: 90, background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 6 }} />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 14.5 }}>{so.signature.name}</div>
-                  <div className="mono" style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{so.signature.idNumber}</div>
-                  <div className="mono" style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{so.signature.at}</div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {((so.materials && so.materials.length > 0) || so.materialsNote) && (
-            <div className="card card-pad">
-              <div className="section-label" style={{ marginBottom: 10 }}>{t('materials.reported')}</div>
-              {so.materials && so.materials.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: so.materialsNote ? 12 : 0 }}>
-                  {so.materials.map((mt, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '1px solid var(--border)' }}>
-                      <span style={{ fontWeight: 700, fontSize: 14, minWidth: 36 }}>{mt.qty}×</span>
-                      <div style={{ flex: 1 }}>
-                        <span style={{ fontSize: 14, fontWeight: 600 }}>{mt.name}</span>
-                        {mt.comment ? <span style={{ fontSize: 12.5, color: 'var(--text-3)' }}> · {mt.comment}</span> : null}
-                        {!mt.productId ? <span className="tag" style={{ marginLeft: 6 }}>extra</span> : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {so.materialsNote && <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-2)' }}>{so.materialsNote}</p>}
-            </div>
-          )}
-
-          <div className="card card-pad">
-            <div className="section-label" style={{ marginBottom: 12 }}>{t('serviceOrders.history')}</div>
-            {[...(so.history || [])].reverse().map((h, i) => (
-              <div key={i} style={{ display: 'flex', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                <SOStatusBadge status={h.status as any} size="sm" />
-                <div style={{ flex: 1 }}>
-                  {h.note && <div style={{ fontSize: 13 }}>{h.note}</div>}
-                  <div style={{ fontSize: 11.5, color: 'var(--text-3)' }} className="mono">{h.at} · {h.by}</div>
-                </div>
-              </div>
-            ))}
           </div>
+        </Section>
+
+        <div className="ad-cols">
+          <Section flush title={t('serviceOrders.visit')}>
+            <Facts>
+              <Fact label={t('serviceOrders.fDate')} value={fmtDay(so.scheduledDate)} />
+              <Fact label={t('serviceOrders.fTime')} value={so.scheduledTime} />
+              <Fact label={t('serviceOrders.fTech')} value={techName(so.techId)} />
+              <Fact label={t('serviceOrders.noticeDate')} value={so.skipNotice ? t('serviceOrders.noNotice') : fmtDay(so.notify?.noticeDate)} />
+              <Fact label={t('serviceOrders.noticeSent')} value={fmtDay(so.notify?.noticeSentAt)} />
+              <Fact label={t('serviceOrders.started')} value={fmtDay(so.startedAt)} />
+              <Fact label={t('serviceOrders.finished')} value={fmtDay(so.finishedAt)} />
+            </Facts>
+          </Section>
+
+          <Section flush title={t('contracts.secClient')}>
+            <Facts>
+              <Fact label={t('contracts.fClient')} value={so.client?.name} />
+              <Fact label={t('contracts.fClientPhone')} value={so.client?.phone} />
+              <Fact long label={t('contracts.fClientEmail')} value={so.client?.email} />
+              {isDemand && <Fact label={t('serviceOrders.fSite')} value={so.site} />}
+              {isDemand && <Fact wide label={t('serviceOrders.fAddress')} value={so.address} />}
+              {so.notes && <Fact wide label={t('serviceOrders.fNotes')} value={so.notes} />}
+            </Facts>
+          </Section>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="card card-pad">
-            <div className="section-label" style={{ marginBottom: 10 }}>{t('serviceOrders.visit')}</div>
-            <InfoRow label={t('serviceOrders.fDate')} value={so.scheduledDate} mono />
-            <InfoRow label={t('serviceOrders.fTime')} value={so.scheduledTime} mono />
-            <InfoRow label={t('serviceOrders.fTech')} value={techName(so.techId)} />
-            <InfoRow label={t('serviceOrders.noticeDate')} value={so.skipNotice ? t('serviceOrders.noNotice') : so.notify?.noticeDate} mono />
-            <InfoRow label={t('serviceOrders.noticeSent')} value={so.notify?.noticeSentAt} mono />
-            <InfoRow label={t('serviceOrders.started')} value={so.startedAt} mono />
-            <InfoRow label={t('serviceOrders.finished')} value={so.finishedAt} mono />
+        <div className="ad-cols ad-cols--side">
+          <div className="ad-stack">
+            {isDemand && (so.description || so.instructions || so.expected || so.doneConditions || so.evidenceReq) && (
+              <Section flush title={t('serviceOrders.briefing')}>
+                <Facts>
+                  {so.description && <Fact wide label={t('serviceOrders.fDescription')} value={so.description} />}
+                  {so.instructions && <Fact wide label={t('ticketDetail.instructions')} value={so.instructions} />}
+                  {so.expected && <Fact wide label={t('ticketDetail.expected')} value={so.expected} />}
+                  {so.doneConditions && <Fact wide label={t('ticketDetail.doneConditions')} value={so.doneConditions} />}
+                  {so.evidenceReq && <Fact wide label={t('ticketDetail.evidenceReq')} value={so.evidenceReq} />}
+                </Facts>
+              </Section>
+            )}
+
+            {/* Demanda: checklist ad-hoc a nivel orden */}
+            {isDemand && checklist.length > 0 && (
+              <Section title={<>{t('serviceOrders.checklist')}<span className="ad-count">{checklist.filter((it) => it.done).length}/{checklist.length}</span></>}>
+                <ul className="ad-lines">
+                  {checklist.map((it) => (
+                    <li key={it.id}>
+                      <Icon name={it.done ? 'checkCircle' : 'circle'} size={18} className={it.done ? 'done' : ''} />
+                      <span>{it.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            {/* Periódico/correctivo: una sección de checklist por equipo */}
+            {!isDemand && equipments.map((e, i) => (
+              <Section
+                key={e.equipmentId || i}
+                title={(e.equipmentSnapshot?.typeName || t('serviceOrders.equipmentCard')) + (e.checklistTemplateVersion ? ` · v${e.checklistTemplateVersion}` : '')}
+                sub={[[e.equipmentSnapshot?.brand, e.equipmentSnapshot?.model].filter(Boolean).join(' '), e.equipmentSnapshot?.serial && `S/N ${e.equipmentSnapshot.serial}`, e.equipmentSnapshot?.location].filter(Boolean).join(' · ')}
+              >
+                <div className="ad-equip-cond">
+                  <span>{t('equipment.condition')}</span>
+                  {isAdmin ? (
+                    <Select aria-label={t('equipment.condition')} value={e.condition || 'operativo'} onChange={(ev: any) => setEqCondition(e.equipmentId, ev.target.value)}>
+                      {CONDITIONS.map((c) => <option key={c} value={c}>{t('equipment.cond_' + c)}</option>)}
+                    </Select>
+                  ) : (
+                    <EquipmentConditionBadge condition={e.condition} size="sm" />
+                  )}
+                </div>
+                {(e.checklist?.length || 0) > 0
+                  ? <DynamicChecklist items={e.checklist as any} mode="readonly" />
+                  : <p className="ad-text">{t('serviceOrders.checklistPending')}</p>}
+              </Section>
+            ))}
+
+            {isDemand && (so.visits || []).length > 0 && <VisitsTimeline so={so} />}
+
+            {/* Evidencia libre sin visita (la de cada día se muestra en el acordeón de visitas). */}
+            {looseEvidence.length > 0 && (
+              <Section title={t('serviceOrders.evidence')} count={looseEvidence.length}>
+                <MediaGallery items={looseEvidence.map((e) => ({ id: e.id, file: e.file, type: e.type, desc: e.desc || '', date: e.date || '', name: e.name }))} captions />
+              </Section>
+            )}
+
+            {lightboxItems.length > 0 && (
+              <Section title={t('serviceOrders.photos')} count={lightboxItems.length}>
+                <MediaGallery items={lightboxItems} />
+              </Section>
+            )}
+
+            {so.observations && <Section title={t('serviceOrders.observations')}><p className="ad-text">{so.observations}</p></Section>}
+            {so.techObs && <Section title={t('ticketDetail.techObs')}><p className="ad-text">{so.techObs}</p></Section>}
+
+            {((so.materials && so.materials.length > 0) || so.materialsNote) && (
+              <Section title={t('materials.reported')}>
+                {so.materials && so.materials.length > 0 && (
+                  <ul className="ad-lines">
+                    {so.materials.map((mt, i) => (
+                      <li key={i}>
+                        <b style={{ minWidth: 34 }}>{mt.qty}×</b>
+                        <span><b>{mt.name}</b>{mt.comment ? ` · ${mt.comment}` : ''}{!mt.productId && <span className="tag" style={{ marginLeft: 6 }}>extra</span>}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {so.materialsNote && <p className="ad-text" style={{ marginTop: so.materials?.length ? 14 : 0 }}>{so.materialsNote}</p>}
+              </Section>
+            )}
+
+            {so.signature && (
+              <Section title={t('serviceOrders.signature')}>
+                <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <img src={so.signature.url} alt={t('serviceOrders.signature')} style={{ height: 90, maxWidth: '100%', background: '#fff', border: '1px solid #eef0f3', borderRadius: 12, padding: 6 }} />
+                  <div>
+                    <span className="ad-name">{so.signature.name}</span>
+                    <span className="ad-meta">{so.signature.idNumber}</span>
+                    <span className="ad-meta">{fmtDay(so.signature.at)}</span>
+                  </div>
+                </div>
+              </Section>
+            )}
+
+            {/* Comentarios internos + aprobación (incluye los de órdenes migradas desde OT). No van al reporte público. */}
+            {((so.comments || []).length > 0 || so.approval) && (
+              <Section title={t('ticketDetail.comments')}>
+                <ul className="ad-lines">
+                  {so.approval && (
+                    <li>
+                      <Icon name="checkCircle" size={18} className="done" />
+                      <span>
+                        <b>{t('ticketDetail.approved')}</b>{so.approval.comment ? ` · ${so.approval.comment}` : ''}
+                        <span className="ad-meta">{fmtDay(so.approval.at)} · {so.approval.by}</span>
+                      </span>
+                    </li>
+                  )}
+                  {[...(so.comments || [])].reverse().map((c: any, i: number) => (
+                    <li key={i}>
+                      <span style={{ whiteSpace: 'pre-wrap', minWidth: 0, overflowWrap: 'anywhere' }}>
+                        {c.text}
+                        <span className="ad-meta">{c.type ? t('comments.' + c.type, { defaultValue: c.type }) + ' · ' : ''}{fmtDay(c.at)} · {c.by}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
           </div>
 
-          <div className="card card-pad">
-            <div className="section-label" style={{ marginBottom: 10 }}>{t('contracts.secClient')}</div>
-            <InfoRow label={t('contracts.fClient')} value={so.client?.name} />
-            <InfoRow label={t('contracts.fClientEmail')} value={so.client?.email} mono />
-            <InfoRow label={t('contracts.fClientPhone')} value={so.client?.phone} mono />
-            {isDemand && <InfoRow label={t('serviceOrders.fSite')} value={so.site} />}
-            {isDemand && <InfoRow label={t('serviceOrders.fAddress')} value={so.address} />}
-            {so.notes && <div style={{ marginTop: 10, fontSize: 13, color: 'var(--text-2)' }}>{so.notes}</div>}
-          </div>
+          <Section title={t('serviceOrders.history')}>
+            <ol className="ad-tl">
+              {[...(so.history || [])].reverse().map((h, i) => (
+                <li key={i}>
+                  <SOStatusBadge status={h.status as any} size="sm" />
+                  {h.note && <div className="ad-tl-note">{h.note}</div>}
+                  <div className="ad-tl-at">{fmtDay(h.at)} · {h.by}</div>
+                </li>
+              ))}
+            </ol>
+          </Section>
         </div>
       </div>
 
